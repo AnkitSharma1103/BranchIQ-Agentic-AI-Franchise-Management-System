@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import { useBusiness } from '../../context/BusinessContext'
+=======
+>>>>>>> origin/main
 import { useMemo, useState } from 'react'
 import { Users, UserPlus, Repeat, Percent, Plus, Download, Pencil, Trash2, Eye, Sparkles } from 'lucide-react'
 import { useAsync } from '../../hooks/useAsync'
@@ -17,8 +20,11 @@ const SEG_NOTE = { 'High-value': 'Spend ₹25,000+', Regular: '5+ visits', Occas
 const DAY = 86400000
 
 export default function Customers() {
+<<<<<<< HEAD
   const { can } = useBusiness()
   const fin = can('finance.confidential')  // lifetime spend is confidential
+=======
+>>>>>>> origin/main
   const { data, loading, error, reload } = useAsync(customerService.list)
   const branches = useBranchOptions()
   const { run, busy } = useAction(reload)
@@ -43,11 +49,19 @@ export default function Customers() {
   const cols = [
     { key: 'name', label: 'Customer', sortable: true, render: (c) => <div><p className="font-semibold">{c.name}</p><p className="text-xs text-muted">{c.phone}</p></div> },
     { key: 'branchName', label: 'Branch', sortable: true }, { key: 'segment', label: 'Segment', sortable: true, render: (c) => <StatusBadge status={c.segment} /> },
+<<<<<<< HEAD
     { key: 'visits', label: 'Visits', sortable: true }, ...(fin ? [{ key: 'totalSpend', label: 'Total spent', sortable: true, render: (c) => <span className="font-medium">{inr(c.totalSpend)}</span> }] : []),
     { key: 'lastVisit', label: 'Last visit', sortable: true, value: (c) => c.lastVisit ?? '', render: (c) => fmtDate(c.lastVisit) },
     { key: 'a', label: 'Actions', render: (c) => <div className="flex"><IconBtn icon={Eye} label={`View ${c.name}`} onClick={() => setProfile(c)} /><IconBtn icon={Pencil} label={`Edit ${c.name}`} onClick={() => setForm({ edit: c })} /><IconBtn icon={Trash2} danger label={`Delete ${c.name}`} onClick={() => setDel(c)} /></div> },
   ]
   const csvCols = [['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['branchName', 'Branch'], ['segment', 'Segment'], ['visits', 'Visits'], ...(fin ? [['totalSpend', 'Total Spent (INR)']] : []), ['lastVisit', 'Last Visit', (c) => c.lastVisit?.slice(0, 10) ?? '']].map(([key, label, csv]) => ({ key, label, csv }))
+=======
+    { key: 'visits', label: 'Visits', sortable: true }, { key: 'totalSpend', label: 'Total spent', sortable: true, render: (c) => <span className="font-medium">{inr(c.totalSpend)}</span> },
+    { key: 'lastVisit', label: 'Last visit', sortable: true, value: (c) => c.lastVisit ?? '', render: (c) => fmtDate(c.lastVisit) },
+    { key: 'a', label: 'Actions', render: (c) => <div className="flex"><IconBtn icon={Eye} label={`View ${c.name}`} onClick={() => setProfile(c)} /><IconBtn icon={Pencil} label={`Edit ${c.name}`} onClick={() => setForm({ edit: c })} /><IconBtn icon={Trash2} danger label={`Delete ${c.name}`} onClick={() => setDel(c)} /></div> },
+  ]
+  const csvCols = [['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['branchName', 'Branch'], ['segment', 'Segment'], ['visits', 'Visits'], ['totalSpend', 'Total Spent (INR)'], ['lastVisit', 'Last Visit', (c) => c.lastVisit?.slice(0, 10) ?? '']].map(([key, label, csv]) => ({ key, label, csv }))
+>>>>>>> origin/main
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -68,8 +82,13 @@ export default function Customers() {
         <div className="rounded-2xl bg-primary/10 p-5"><p className="flex items-center gap-2 font-semibold text-primary"><Sparkles size={18} />AI insights <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium text-muted">simulated</span></p>
           {loading && !data ? <Skeleton className="mt-4 h-24" /> : (
           <ul className="mt-3 space-y-2.5 text-sm">
+<<<<<<< HEAD
             <li>{risk.length} customers haven’t visited in over 60 days{fin ? `, with ${inr(risk.reduce((t, c) => t + c.totalSpend, 0))} in lifetime spend` : ''}. A win-back offer this week is worth trying.</li>
             {fin && <li>High-value customers ({hv.length}) bring in {hvShare}% of customer revenue. Offer them priority booking.</li>}
+=======
+            <li>{risk.length} customers haven’t visited in over 60 days, with {inr(risk.reduce((t, c) => t + c.totalSpend, 0))} in lifetime spend. A win-back offer this week is worth trying.</li>
+            <li>High-value customers ({hv.length}) bring in {hvShare}% of customer revenue. Offer them priority booking.</li>
+>>>>>>> origin/main
             <li>{total ? Math.round((returning / total) * 100) : 0}% of customers have visited more than once. Follow up new customers within a week of their first visit to lift this.</li>
           </ul>)}</div>
       </div>
@@ -93,15 +112,22 @@ export default function Customers() {
 }
 
 function Profile({ c, onClose, onEdit }) {
+<<<<<<< HEAD
   const { can } = useBusiness()
   const fin = can('finance.confidential')
+=======
+>>>>>>> origin/main
   const { data: h, loading } = useAsync(() => customerService.history(c.id), [c.id])
   const upcoming = (h?.appointments ?? []).filter((a) => a.status === 'Scheduled')
   return (
     <Modal open onClose={onClose} title={c.name} size="max-w-2xl" footer={<><button className="btn-outline" onClick={onClose}>Close</button><button className="btn-primary" onClick={onEdit}><Pencil size={15} />Edit</button></>}>
       <div className="space-y-5 text-sm">
         <div className="flex flex-wrap items-center gap-2"><StatusBadge status={c.segment} /><span className="text-muted">{c.branchName} · {c.phone}{c.email && ` · ${c.email}`}</span></div>
+<<<<<<< HEAD
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[...(fin ? [['Total spent', inr(c.totalSpend)]] : []), ['Visits', c.visits], ['Visits / month', c.visitsPerMonth], ['Last visit', fmtDate(c.lastVisit)]].map(([k, v]) => <div key={k} className="rounded-xl bg-canvas p-3"><p className="text-xs text-muted">{k}</p><p className="mt-0.5 font-semibold">{v}</p></div>)}</div>
+=======
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Total spent', inr(c.totalSpend)], ['Visits', c.visits], ['Visits / month', c.visitsPerMonth], ['Last visit', fmtDate(c.lastVisit)]].map(([k, v]) => <div key={k} className="rounded-xl bg-canvas p-3"><p className="text-xs text-muted">{k}</p><p className="mt-0.5 font-semibold">{v}</p></div>)}</div>
+>>>>>>> origin/main
         {upcoming.length > 0 && <div><p className="mb-2 font-semibold">Upcoming</p>{upcoming.map((a) => <p key={a.id} className="text-muted">{a.service} on {fmtDate(a.date)}, {fmtTime(a.time)} with {a.employeeName}</p>)}</div>}
         <div><p className="mb-2 font-semibold">Purchase history</p>
           {loading ? <Skeleton className="h-24" /> : !h.sales.length ? <EmptyState title="No purchases yet" /> : (

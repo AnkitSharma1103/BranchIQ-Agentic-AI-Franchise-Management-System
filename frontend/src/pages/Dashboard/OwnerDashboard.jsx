@@ -9,7 +9,11 @@ import { KpiCard, ChartCard, Skeleton, ErrorState, StatusBadge, Delta, EmptyStat
 import Donut from '../../components/charts/Donut'
 import { inr, lakh, num } from '../../utils/format'
 
+<<<<<<< HEAD
 const axis = { fontSize: 12, fill: '#64748B' }
+=======
+const axis = { fontSize: 12, fill: '#77778C' }
+>>>>>>> origin/main
 const RANGES = [[3, 'Last 3 months'], [6, 'Last 6 months'], [12, 'Last 12 months']]
 
 export default function OwnerDashboard() {
@@ -42,9 +46,15 @@ export default function OwnerDashboard() {
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <ChartCard title="Monthly revenue trend" className="lg:col-span-2">
               <div className="h-72"><ResponsiveContainer width="100%" height="100%"><AreaChart data={d.trend} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+<<<<<<< HEAD
                 <defs><linearGradient id="rev" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0D9488" stopOpacity={0.25} /><stop offset="100%" stopColor="#0D9488" stopOpacity={0} /></linearGradient></defs>
                 <CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="month" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={60} />
                 <Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Area type="monotone" dataKey="revenue" stroke="#0D9488" strokeWidth={2.5} fill="url(#rev)" />
+=======
+                <defs><linearGradient id="rev" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7C3AED" stopOpacity={0.25} /><stop offset="100%" stopColor="#7C3AED" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="month" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={60} />
+                <Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Area type="monotone" dataKey="revenue" stroke="#7C3AED" strokeWidth={2.5} fill="url(#rev)" />
+>>>>>>> origin/main
               </AreaChart></ResponsiveContainer></div>
             </ChartCard>
             <ChartCard title="Branch-wise revenue">
@@ -55,9 +65,15 @@ export default function OwnerDashboard() {
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <ChartCard title="Sales comparison" className="lg:col-span-2">
               <div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.comparison} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} barGap={6}>
+<<<<<<< HEAD
                 <CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={60} />
                 <Tooltip formatter={(v) => inr(v)} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="lastMonth" name="Last month" fill="#99F6E4" radius={[6, 6, 0, 0]} /><Bar dataKey="thisMonth" name="This month" fill="#0D9488" radius={[6, 6, 0, 0]} />
+=======
+                <CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={60} />
+                <Tooltip formatter={(v) => inr(v)} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="lastMonth" name="Last month" fill="#DDD6FE" radius={[6, 6, 0, 0]} /><Bar dataKey="thisMonth" name="This month" fill="#7C3AED" radius={[6, 6, 0, 0]} />
+>>>>>>> origin/main
               </BarChart></ResponsiveContainer></div>
             </ChartCard>
             <ChartCard title={`${cfg.labels.catalog} categories`}><Donut data={d.services.map((s) => ({ name: s.name, value: s.pct }))} center="100%" centerLabel="of sales" /></ChartCard>

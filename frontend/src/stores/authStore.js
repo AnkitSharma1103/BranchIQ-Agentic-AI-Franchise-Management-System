@@ -27,6 +27,7 @@ export const useAuthStore = create((set) => ({
       return { session }
     })
   },
+<<<<<<< HEAD
   // Keep the stored session in step after the owner edits business settings.
   updateBusiness(patch) {
     set((st) => {
@@ -37,10 +38,21 @@ export const useAuthStore = create((set) => ({
       return { session }
     })
   },
+=======
+>>>>>>> origin/main
   logout() {
     localStorage.removeItem(KEY); sessionStorage.removeItem(KEY)
     set({ session: null })
   },
 }))
 
+<<<<<<< HEAD
 export const homeFor = (session) => ({ MANAGER: '/manager-dashboard', STAFF: '/appointments' }[session?.user.role] ?? '/dashboard')
+=======
+export const homeFor = (session) => {
+  const r = session?.user.role
+  if (r === 'STAFF') return '/appointments'
+  if (r === 'MANAGER') return '/manager-dashboard'
+  return '/dashboard'
+}
+>>>>>>> origin/main

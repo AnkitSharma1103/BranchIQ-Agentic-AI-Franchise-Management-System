@@ -9,7 +9,11 @@ import Donut from '../../components/charts/Donut'
 import { List } from '../Dashboard/OwnerDashboard'
 import { inr, lakh, num } from '../../utils/format'
 
+<<<<<<< HEAD
 const axis = { fontSize: 12, fill: '#64748B' }
+=======
+const axis = { fontSize: 12, fill: '#77778C' }
+>>>>>>> origin/main
 
 export default function ManagerDashboard() {
   const { user, cfg } = useBusiness()
@@ -40,9 +44,15 @@ export default function ManagerDashboard() {
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <ChartCard title="Branch sales, last 14 days" className="lg:col-span-2">
               <div className="h-72"><ResponsiveContainer width="100%" height="100%"><AreaChart data={d.dailySales} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+<<<<<<< HEAD
                 <defs><linearGradient id="ds" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0D9488" stopOpacity={0.25} /><stop offset="100%" stopColor="#0D9488" stopOpacity={0} /></linearGradient></defs>
                 <CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)} width={56} />
                 <Tooltip formatter={(v) => [inr(v), 'Sales']} /><Area type="monotone" dataKey="revenue" stroke="#0D9488" strokeWidth={2.5} fill="url(#ds)" />
+=======
+                <defs><linearGradient id="ds" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7C3AED" stopOpacity={0.25} /><stop offset="100%" stopColor="#7C3AED" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)} width={56} />
+                <Tooltip formatter={(v) => [inr(v), 'Sales']} /><Area type="monotone" dataKey="revenue" stroke="#7C3AED" strokeWidth={2.5} fill="url(#ds)" />
+>>>>>>> origin/main
               </AreaChart></ResponsiveContainer></div>
             </ChartCard>
             <ChartCard title={`${cfg.labels.appointments} today`}>

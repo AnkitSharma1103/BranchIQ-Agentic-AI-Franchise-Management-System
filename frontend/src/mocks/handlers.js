@@ -4,7 +4,10 @@ import { wait, fail, safeUser } from './util'
 import { dashboardHandlers } from './handlers.dashboard'
 import { userHandlers } from './handlers.users'
 import { collectionHandlers } from './collections'
+<<<<<<< HEAD
 import { aiHandlers } from './handlers.ai'
+=======
+>>>>>>> origin/main
 
 export const handlers = {
   'POST /auth/login': async ({ businessId, email, password }) => {
@@ -37,12 +40,25 @@ export const handlers = {
     return { businessId, businessName: business.name, ownerName: owner.name, businessType: business.type, status: 'Active', registeredAt: business.createdAt }
   },
 
+<<<<<<< HEAD
   'POST /auth/email-codes/send': async () => { await wait(); throw fail(503, 'Real email verification requires the live backend and configured SMTP delivery.') },
   'POST /auth/email-codes/verify': async () => { await wait(); throw fail(503, 'Real email verification requires the live backend and configured SMTP delivery.') },
   'POST /auth/password-reset/complete': async () => { await wait(); throw fail(503, 'Password reset requires the live backend.') },
+=======
+  'POST /auth/forgot-password': async ({ businessId, email }) => {
+    await wait()
+    const db = loadDb()
+    const ok = db.users.some((u) => u.businessId === businessId.trim().toUpperCase() && u.email.toLowerCase() === email.trim().toLowerCase())
+    // Same response either way so accounts cannot be probed.
+    return { sent: true, simulated: true, found: ok }
+  },
+>>>>>>> origin/main
 
   ...dashboardHandlers,
   ...userHandlers,
   ...collectionHandlers,
+<<<<<<< HEAD
   ...aiHandlers,
+=======
+>>>>>>> origin/main
 }

@@ -19,7 +19,11 @@ export default function AuthShell({ title, subtitle, children, wide = false }) {
             ))}
           </ul>
         </div>
+<<<<<<< HEAD
         <p className="text-xs text-white/40">© {new Date().getFullYear()} Branch_IQ</p>
+=======
+        <p className="text-xs text-white/40">© {new Date().getFullYear()} BranchIQ</p>
+>>>>>>> origin/main
       </aside>
       <main className="flex items-center justify-center px-5 py-10 sm:px-10">
         <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'}`}>

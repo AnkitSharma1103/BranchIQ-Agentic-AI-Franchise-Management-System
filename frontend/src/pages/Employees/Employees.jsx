@@ -13,7 +13,11 @@ import Modal from '../../components/common/Modal'
 import { exportCsv } from '../../utils/csv'
 import { fmtDate, todayStr } from '../../utils/format'
 
+<<<<<<< HEAD
 const axis = { fontSize: 12, fill: '#64748B' }
+=======
+const axis = { fontSize: 12, fill: '#77778C' }
+>>>>>>> origin/main
 const STATUSES = ['Active', 'On leave', 'Inactive']
 
 export default function Employees() {
@@ -36,19 +40,31 @@ export default function Employees() {
 
   const fields = [
     { name: 'branchId', label: 'Branch', type: 'select', options: bopts }, { name: 'name', label: 'Full name', placeholder: 'Sneha Kapoor' },
+<<<<<<< HEAD
     { name: 'position', label: 'Position', placeholder: 'Senior Stylist' }, { name: 'salary', label: 'Monthly salary', type: 'number', optional: true }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+91 98765 43210' },
+=======
+    { name: 'position', label: 'Position', placeholder: 'Senior Stylist' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+91 98765 43210' },
+>>>>>>> origin/main
     { name: 'email', label: 'Email', type: 'email', optional: true }, { name: 'joinedOn', label: 'Joining date', type: 'date', optional: true },
     { name: 'performance', label: 'Performance (%)', type: 'number', int: true, max: 100, optional: true }, { name: 'status', label: 'Status', type: 'select', options: STATUSES.map((s) => ({ value: s, label: s })) },
   ]
   const cols = [
     { key: 'name', label: 'Name', sortable: true, render: (e) => <span className="font-semibold">{e.name}</span> }, { key: 'empCode', label: 'Employee ID', sortable: true, render: (e) => <span className="font-mono text-xs">{e.empCode}</span> },
+<<<<<<< HEAD
     { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, ...(isOwner ? [{ key: 'salary', label: 'Monthly salary', render: (e) => e.salary == null ? '—' : `₹${Number(e.salary).toLocaleString('en-IN')}` }] : []), { key: 'phone', label: 'Contact' },
+=======
+    { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, { key: 'phone', label: 'Contact' },
+>>>>>>> origin/main
     { key: 'joinedOn', label: 'Joined', sortable: true, render: (e) => fmtDate(e.joinedOn) },
     { key: 'performance', label: 'Performance', sortable: true, render: (e) => <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-line"><div className="h-full rounded-full bg-primary" style={{ width: `${e.performance}%` }} /></div><span className="text-xs font-medium">{e.performance}%</span></div> },
     { key: 'status', label: 'Status', sortable: true, render: (e) => <StatusBadge status={e.status} /> },
     { key: 'a', label: 'Actions', render: (e) => <div className="flex"><IconBtn icon={Eye} label={`View ${e.name}`} onClick={() => setProfile(e)} />{isOwner && <><IconBtn icon={Pencil} label={`Edit ${e.name}`} onClick={() => setForm({ edit: e })} /><IconBtn icon={Trash2} danger label={`Delete ${e.name}`} onClick={() => setDel(e)} /></>}</div> },
   ]
+<<<<<<< HEAD
   const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ...(isOwner ? [['salary', 'Monthly salary']] : []), ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
+=======
+  const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
+>>>>>>> origin/main
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -61,8 +77,13 @@ export default function Employees() {
         <KpiCard icon={Building2} label="Branches staffed" value={perBranch.length} tone="info" /><KpiCard icon={Gauge} label="Avg performance" value={`${avgAll}%`} tone="warning" />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
+<<<<<<< HEAD
         <ChartCard title="Employees per branch"><div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={perBranch} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} /><Tooltip /><Bar dataKey="employees" name="Employees" fill="#2DD4BF" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
         <ChartCard title="Average performance by branch"><div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={perBranch} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis domain={[0, 100]} tick={axis} tickLine={false} axisLine={false} /><Tooltip formatter={(v) => `${v}%`} /><Bar dataKey="avg" name="Avg performance" fill="#0D9488" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
+=======
+        <ChartCard title="Employees per branch"><div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={perBranch} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis allowDecimals={false} tick={axis} tickLine={false} axisLine={false} /><Tooltip /><Bar dataKey="employees" name="Employees" fill="#A78BFA" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
+        <ChartCard title="Average performance by branch"><div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={perBranch} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis domain={[0, 100]} tick={axis} tickLine={false} axisLine={false} /><Tooltip formatter={(v) => `${v}%`} /><Bar dataKey="avg" name="Avg performance" fill="#7C3AED" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
+>>>>>>> origin/main
         <div className="rounded-2xl bg-primary/10 p-5"><p className="flex items-center gap-2 font-semibold text-primary"><Sparkles size={18} />AI insights <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium text-muted">simulated</span></p>
           {top && <ul className="mt-3 space-y-2.5 text-sm"><li>{top.name} ({top.branchName}) leads with {top.performance}% performance.</li><li>{bottom.name} is at {bottom.performance}%. A coaching session could help.</li><li>{rows.filter((e) => e.status === 'On leave').length} employees are on leave. Check weekend coverage.</li></ul>}</div>
       </div>

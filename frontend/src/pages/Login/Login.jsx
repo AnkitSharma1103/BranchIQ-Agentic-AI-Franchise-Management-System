@@ -6,6 +6,10 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import AuthShell from '../../components/layout/AuthShell'
+<<<<<<< HEAD
+=======
+import SimulatedBadge from '../../components/common/SimulatedBadge'
+>>>>>>> origin/main
 import { Field, Input, PasswordInput } from '../../components/common/Field'
 import { useAuthStore, homeFor } from '../../stores/authStore'
 import { errorMessage } from '../../services/apiClient'
@@ -17,8 +21,15 @@ const schema = z.object({
   remember: z.boolean().optional(),
 })
 const DEMOS = [
+<<<<<<< HEAD
   { role: 'Owner', email: 'owner@demo.com' },
   { role: 'Manager', email: 'manager@demo.com' },
+=======
+  { role: 'Brand Owner', email: 'owner@demo.com' },
+  { role: 'Franchise Owner', email: 'franchise@demo.com' },
+  { role: 'Store Manager', email: 'manager@demo.com' },
+  { role: 'Staff', email: 'staff@demo.com' },
+>>>>>>> origin/main
 ]
 
 export default function Login() {
@@ -72,6 +83,10 @@ export default function Login() {
           {DEMOS.map((d) => <button key={d.role} type="button" onClick={() => fillDemo(d.email)} className="btn-outline flex-1 !py-2">Use {d.role}</button>)}
         </div>
       </div>
+<<<<<<< HEAD
+=======
+      <div className="mt-4"><SimulatedBadge /></div>
+>>>>>>> origin/main
       <p className="mt-6 text-center text-sm text-muted">New here? <Link to="/register" className="font-semibold text-primary hover:underline">Register your business</Link></p>
     </AuthShell>
   )

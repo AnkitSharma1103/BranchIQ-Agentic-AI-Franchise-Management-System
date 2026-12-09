@@ -10,7 +10,11 @@ import { errorMessage } from '../../services/apiClient'
 import Modal from '../../components/common/Modal'
 import { Field, Input } from '../../components/common/Field'
 import { Skeleton, ErrorState, StatusBadge } from '../../components/common/ui'
+<<<<<<< HEAD
 import { PERMISSIONS, MANAGER_DEFAULT, STAFF_DEFAULT, STAFF_FORBIDDEN } from '../../config/permissions'
+=======
+import { PERMISSIONS, MANAGER_DEFAULT } from '../../config/permissions'
+>>>>>>> origin/main
 import { initials, ago } from '../../utils/format'
 
 const schema = z.object({
@@ -41,7 +45,11 @@ export default function UsersPage() {
     <div className="mx-auto max-w-[1400px] space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><h2 className="text-2xl font-bold tracking-tight">Team & managers</h2><p className="text-sm text-muted">Invite managers and choose which branches and tools they can use.</p></div>
+<<<<<<< HEAD
         <button onClick={() => setForm({ mode: 'invite' })} className="btn-primary" disabled={!data}><UserPlus size={16} />Add team member</button>
+=======
+        <button onClick={() => setForm({ mode: 'invite' })} className="btn-primary" disabled={!data}><UserPlus size={16} />Add manager</button>
+>>>>>>> origin/main
       </div>
 
       <div className="card overflow-hidden">
@@ -81,7 +89,11 @@ export default function UsersPage() {
         onSubmit={async (payload) => {
           try {
             if (form.mode === 'invite') { const inv = await userService.invite(payload); setForm(null); setSent(inv); reload() }
+<<<<<<< HEAD
             else { await userService.update(form.user.id, payload); toast.success('Team member updated'); setForm(null); reload() }
+=======
+            else { await userService.update(form.user.id, payload); toast.success('Manager updated'); setForm(null); reload() }
+>>>>>>> origin/main
           } catch (e) { return errorMessage(e) }
         }} />}
 
@@ -107,10 +119,14 @@ const IconBtn = ({ icon: I, label, onClick, danger }) => <button onClick={onClic
 function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
   const edit = mode === 'edit'
   const [branchIds, setBranchIds] = useState(user?.branchIds ?? [])
+<<<<<<< HEAD
   const [role, setRole] = useState(user?.role ?? 'MANAGER')
   const [perms, setPerms] = useState(user?.permissions ?? MANAGER_DEFAULT.filter((p) => p !== 'users.invite'))
   const grantable = role === 'STAFF' ? GRANTABLE.filter((p) => !STAFF_FORBIDDEN.includes(p.key)) : GRANTABLE
   const pickRole = (r) => { setRole(r); setPerms(r === 'STAFF' ? STAFF_DEFAULT : MANAGER_DEFAULT) }
+=======
+  const [perms, setPerms] = useState(user?.permissions ?? MANAGER_DEFAULT.filter((p) => p !== 'users.invite'))
+>>>>>>> origin/main
   const [branchErr, setBranchErr] = useState(''), [serverErr, setServerErr] = useState('')
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '' } })
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
@@ -118,11 +134,19 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
   const submit = handleSubmit(async (v) => {
     if (!branchIds.length) { setBranchErr('Assign at least one branch'); return }
     setServerErr('')
+<<<<<<< HEAD
     const err = await onSubmit({ name: v.name, email: v.email, phone: v.phone, branchIds, permissions: perms.filter((p) => role !== 'STAFF' || !STAFF_FORBIDDEN.includes(p)), role })
     if (err) setServerErr(err)
   }, () => { if (!branchIds.length) setBranchErr('Assign at least one branch') })
   return (
     <Modal open onClose={onClose} title={edit ? `Edit ${role === 'STAFF' ? 'staff member' : 'manager'}` : 'Add team member'} size="max-w-xl"
+=======
+    const err = await onSubmit({ name: v.name, email: v.email, phone: v.phone, branchIds, permissions: perms })
+    if (err) setServerErr(err)
+  }, () => { if (!branchIds.length) setBranchErr('Assign at least one branch') })
+  return (
+    <Modal open onClose={onClose} title={edit ? 'Edit manager' : 'Add manager'} size="max-w-xl"
+>>>>>>> origin/main
       footer={<><button type="button" className="btn-outline" onClick={onClose}>Cancel</button><button form="manager-form" disabled={isSubmitting} className="btn-primary">{isSubmitting ? <><Loader2 size={15} className="animate-spin" />Saving…</> : edit ? 'Save changes' : 'Send invitation'}</button></>}>
       <form id="manager-form" onSubmit={submit} noValidate className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -130,16 +154,24 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
           <Field label="Phone" optional error={errors.phone?.message}><Input type="tel" placeholder="+91 98765 43210" error={errors.phone} {...register('phone')} /></Field>
         </div>
         <Field label="Email" error={errors.email?.message} hint={edit ? 'Email can’t be changed after the invitation.' : undefined}><Input type="email" disabled={edit} placeholder="manager@business.com" error={errors.email} {...register('email')} /></Field>
+<<<<<<< HEAD
         <fieldset><legend className="label">Role</legend>
           <div className="flex gap-2">{[['MANAGER', 'Manager', 'Branch operations and reports'], ['STAFF', 'Staff', 'Day-to-day work only. No revenue, sales or staff data']].map(([v, l, d]) => <label key={v} className={`flex-1 rounded-xl border p-3 text-sm ${edit ? 'opacity-70' : 'cursor-pointer'} ${role === v ? 'border-primary bg-primary/5' : 'border-line'}`}><input type="radio" className="sr-only" name="role" value={v} checked={role === v} disabled={edit} onChange={() => pickRole(v)} /><span className="font-semibold">{l}</span><span className="block text-xs text-muted">{d}</span></label>)}</div>
         </fieldset>
+=======
+>>>>>>> origin/main
         <fieldset><legend className="label">Assigned branches</legend>
           <div className="flex flex-wrap gap-2">{branches.map((b) => { const on = branchIds.includes(b.id); return <label key={b.id} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm ${on ? 'border-primary bg-primary/5 text-primary' : 'border-line'}`}><input type="checkbox" className="accent-primary" checked={on} onChange={() => { toggle(branchIds, setBranchIds, b.id); setBranchErr('') }} />{b.name}</label> })}</div>
           {branchErr && <p className="field-error" role="alert">{branchErr}</p>}
         </fieldset>
         <fieldset><legend className="label flex items-center gap-1.5"><ShieldCheck size={15} className="text-primary" />Permissions</legend>
+<<<<<<< HEAD
           <div className="grid gap-2 sm:grid-cols-2">{grantable.map((p) => <label key={p.key} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={perms.includes(p.key)} onChange={() => toggle(perms, setPerms, p.key)} />{p.label}</label>)}</div>
           <p className="mt-2 text-xs text-muted">Team members can’t invite or promote users, change owner settings, or see unassigned branches. ‘Confidential finance’ is off by default.</p>
+=======
+          <div className="grid gap-2 sm:grid-cols-2">{GRANTABLE.map((p) => <label key={p.key} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={perms.includes(p.key)} onChange={() => toggle(perms, setPerms, p.key)} />{p.label}</label>)}</div>
+          <p className="mt-2 text-xs text-muted">Managers can’t invite or promote users, change owner settings, or see unassigned branches.</p>
+>>>>>>> origin/main
         </fieldset>
         {serverErr && <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{serverErr}</p>}
       </form>

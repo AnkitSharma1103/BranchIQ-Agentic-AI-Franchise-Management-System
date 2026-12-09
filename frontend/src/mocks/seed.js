@@ -36,16 +36,25 @@ function seedBranch(db, b) {
     db.employees.push(e); emps.push(e)
   }
 
+<<<<<<< HEAD
   const custN = clamp(Math.round(st.customers / 200), 10, 30), custs = [], kinds = [], s0 = db.sales.length
+=======
+  const custN = clamp(Math.round(st.customers / 200), 10, 30), custs = []
+>>>>>>> origin/main
   const sell = (c, item, ago) => db.sales.push({ ...base, id: `sale-${b.id}-${db.sales.length}`, txn: nextTxn(db, b.businessId), customerId: c.id, item: item.name, category: item.category, amount: Math.round((item.price * (0.9 + r() * 0.4)) / 10) * 10, payment: (() => { const x = r(); return x < 0.5 ? 'UPI' : x < 0.75 ? 'Cash' : x < 0.95 ? 'Card' : 'Wallet' })(), date: iso(now - ago * DAY - r() * 6 * 3600000), status: (() => { const x = r(); return x < 0.94 ? 'Completed' : x < 0.98 ? 'Pending' : 'Refunded' })() })
   for (let i = 0; i < custN; i++) {
     const p = person(), a = r(), kind = a < 0.15 ? 'vip' : a < 0.55 ? 'regular' : a < 0.7 ? 'new' : a < 0.88 ? 'occasional' : 'lapsed'
     const visits = { vip: 9 + Math.floor(r() * 8), regular: 5 + Math.floor(r() * 4), new: 1 + Math.floor(r() * 2), occasional: 1 + Math.floor(r() * 3), lapsed: 2 + Math.floor(r() * 3) }[kind]
+<<<<<<< HEAD
     let ago = { vip: 0.1 + r() * 18, regular: 0.1 + r() * 38, new: 0.1 + r() * 20, occasional: 0.1 + r() * 55, lapsed: 75 + r() * 70 }[kind]
+=======
+    let ago = { vip: 1 + r() * 18, regular: 3 + r() * 35, new: 1 + r() * 20, occasional: 10 + r() * 45, lapsed: 75 + r() * 70 }[kind]
+>>>>>>> origin/main
     const c = { ...base, id: `cus-${b.id}-${i}`, name: p.name, phone: p.phone, email: r() < 0.65 ? p.email : '', joinedOn: '' }
     const pool = kind === 'vip' ? cat.slice(Math.floor(cat.length / 2)) : cat
     for (let v = 0; v < visits; v++) { sell(c, pick(pool), ago); ago += 8 + r() * 22 }
     c.joinedOn = kind === 'new' ? dateOnly(now - (visits ? Math.max(ago - 8, 1) : 5) * DAY) : dateOnly(now - (ago + r() * 20) * DAY)
+<<<<<<< HEAD
     db.customers.push(c); custs.push(c); kinds.push(kind)
   }
   // Calibrate so the last 30 days versus the 30 before matches this branch's dashboard growth.
@@ -56,6 +65,9 @@ function seedBranch(db, b) {
     const cur = rev(30, 0), prev = rev(60, 30), ratio = prev ? cur / prev : 0
     if (prev && cur && Math.abs(ratio / want - 1) < 0.04) break
     sell(pick(live), pick(cat), !prev ? 30.1 + r() * 29 : !cur ? 0.1 + r() * 29.8 : ratio < want ? 0.1 + r() * 29.8 : 30.1 + r() * 29)
+=======
+    db.customers.push(c); custs.push(c)
+>>>>>>> origin/main
   }
 
   const apptN = clamp(Math.round(st.appointments / 28), 12, 30), active = emps.filter((e) => e.status === 'Active')

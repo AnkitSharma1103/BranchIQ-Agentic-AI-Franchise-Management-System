@@ -1,6 +1,10 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
+<<<<<<< HEAD
 export const COLORS = ['#0D9488', '#2DD4BF', '#99F6E4', '#134E4A', '#99F6E4', '#0F766E']
+=======
+export const COLORS = ['#7C3AED', '#A78BFA', '#C4B5FD', '#4C1D95', '#DDD6FE', '#6D28D9']
+>>>>>>> origin/main
 
 export default function Donut({ data, center, centerLabel = 'Total', format = (v) => v, unit = '' }) {
   return (

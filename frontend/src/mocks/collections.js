@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { loadDb, saveDb } from './db'
+=======
+﻿import { loadDb, saveDb } from './db'
+>>>>>>> origin/main
 import { ensureSeed, nextTxn, nextEmpCode } from './seed'
 import { wait, fail, requireUser } from './util'
 import { hasPermission } from '../config/permissions'
@@ -17,13 +21,21 @@ const SPEC = {
   appointments: { prefix: 'apt', read: 'appointments.manage', write: 'appointments.manage', fields: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price', 'status'], required: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price'] },
 }
 
+<<<<<<< HEAD
 const allowed = (u, branchId) => u.role === 'OWNER' || u.branchIds.includes(branchId)
+=======
+const allowed = (u, branchId) => ['OWNER', 'COMPANY_OWNER', 'FRANCHISE_OWNER'].includes(u.role) || u.branchIds.includes(branchId)
+>>>>>>> origin/main
 const byId = (a) => Object.fromEntries(a.map((x) => [x.id, x]))
 
 function open(coll, mode) {
   const db = loadDb(), u = requireUser(db), spec = SPEC[coll]
   const perm = mode === 'read' ? spec.read : spec.write
+<<<<<<< HEAD
   if (!(perm === 'owner' ? u.role === 'OWNER' : hasPermission(u, perm))) throw fail(403, 'You don’t have permission to do this.')
+=======
+  if (!(perm === 'owner' ? ['OWNER', 'COMPANY_OWNER', 'FRANCHISE_OWNER'].includes(u.role) : hasPermission(u, perm))) throw fail(403, 'You donâ€™t have permission to do this.')
+>>>>>>> origin/main
   ensureSeed(db, u.businessId)
   return { db, u, spec }
 }
@@ -143,20 +155,32 @@ function setManager(db, branch, managerId) {
     branch.managerId = m.id
   }
 }
+<<<<<<< HEAD
 const ownerOnly = (db) => { const u = requireUser(db); if (u.role !== 'OWNER') throw fail(403, 'Only the owner can manage branches.'); return u }
+=======
+const ownerOnly = (db) => { const u = requireUser(db); if (!['OWNER', 'COMPANY_OWNER', 'FRANCHISE_OWNER'].includes(u.role)) throw fail(403, 'Only the owner can manage branches.'); return u }
+>>>>>>> origin/main
 
 const branchHandlers = {
   'GET /branches/options': async () => { const db = loadDb(), u = requireUser(db); return db.branches.filter((b) => b.businessId === u.businessId && allowed(u, b.id)).map((b) => ({ id: b.id, name: b.name, status: b.status })) },
   'GET /branches': async () => {
     await wait(300)
     const db = loadDb(), u = requireUser(db)
+<<<<<<< HEAD
     if (!hasPermission(u, 'branches.view')) throw fail(403, 'You don’t have permission to view branches.')
+=======
+    if (!hasPermission(u, 'branches.view')) throw fail(403, 'You donâ€™t have permission to view branches.')
+>>>>>>> origin/main
     return db.branches.filter((b) => b.businessId === u.businessId && allowed(u, b.id)).map((b) => branchRow(db, b))
   },
   'GET /branches/:id': async (_b, { params }) => {
     await wait(350)
     const db = loadDb(), u = requireUser(db)
+<<<<<<< HEAD
     if (!hasPermission(u, 'branches.view')) throw fail(403, 'You don’t have permission to view branches.')
+=======
+    if (!hasPermission(u, 'branches.view')) throw fail(403, 'You donâ€™t have permission to view branches.')
+>>>>>>> origin/main
     ensureSeed(db, u.businessId)
     const b = db.branches.find((x) => x.id === params.id && x.businessId === u.businessId)
     if (!b) throw fail(404, 'Branch not found.')
@@ -214,6 +238,7 @@ export const collectionHandlers = {
     return { sales: enrich.sales(db, db.sales.filter((s) => s.customerId === c.id)).sort(sortNew.sales), appointments: enrich.appointments(db, db.appointments.filter((a) => a.customerId === c.id)).sort(sortNew.appointments) }
   },
 }
+<<<<<<< HEAD
 
 // Enriched, access-scoped records for analytics and AI agents.
 export function scopedData(db, u, branchId) {
@@ -226,3 +251,5 @@ export function scopedData(db, u, branchId) {
     employees: enrich.employees(db, pick('employees')), appointments: enrich.appointments(db, pick('appointments')),
   }
 }
+=======
+>>>>>>> origin/main

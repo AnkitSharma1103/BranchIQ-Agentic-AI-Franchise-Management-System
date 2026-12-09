@@ -6,21 +6,36 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Pencil } from 'lucide-react'
 import Logo from '../../components/common/Logo'
+<<<<<<< HEAD
+=======
+import SimulatedBadge from '../../components/common/SimulatedBadge'
+>>>>>>> origin/main
 import { Field, Input, PasswordInput } from '../../components/common/Field'
 import { BUSINESS_TYPES, typeLabel } from '../../config/businessTypes'
 import { COUNTRIES, STATES } from '../../config/geo'
 import { registrationSchema, STEP_FIELDS } from '../../schemas/registration'
 import { passwordStrength } from '../../utils/password'
 import { businessService } from '../../services/businessService'
+<<<<<<< HEAD
 import { authService } from '../../services/authService'
 import { errorMessage } from '../../services/apiClient'
 
 const STEPS = ['Business', 'Operations', 'Owner', 'Review']
+=======
+import { errorMessage } from '../../services/apiClient'
+
+const STEPS = ['Business', 'Operations', 'Owner', 'Review']
+const DEMO_CODE = '123456'
+>>>>>>> origin/main
 
 export default function Register() {
   const nav = useNavigate()
   const [step, setStep] = useState(0)
+<<<<<<< HEAD
   const [verify, setVerify] = useState({ sent: false, code: '', verified: false, token: '', error: '' })
+=======
+  const [verify, setVerify] = useState({ sent: false, code: '', verified: false, error: '' })
+>>>>>>> origin/main
   const [submitError, setSubmitError] = useState('')
 
   const form = useForm({
@@ -45,7 +60,11 @@ export default function Register() {
   }, [branchCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changing the email invalidates a previous verification.
+<<<<<<< HEAD
   useEffect(() => { setVerify((v) => (v.verified || v.sent ? { sent: false, code: '', verified: false, token: '', error: '' } : v)) }, [ownerEmail])
+=======
+  useEffect(() => { setVerify((v) => (v.verified || v.sent ? { sent: false, code: '', verified: false, error: '' } : v)) }, [ownerEmail])
+>>>>>>> origin/main
 
   const next = async () => {
     if (!(await trigger(STEP_FIELDS[step]))) { toast.error('Fix the highlighted fields to continue.'); return }
@@ -56,6 +75,7 @@ export default function Register() {
 
   const sendCode = async () => {
     if (!(await trigger('ownerEmail'))) return
+<<<<<<< HEAD
     setVerify((v) => ({ ...v, error: '' }))
     try {
       await authService.sendEmailCode({ email: getValues('ownerEmail'), purpose: 'registration' })
@@ -69,6 +89,14 @@ export default function Register() {
       const result = await authService.verifyEmailCode({ email: getValues('ownerEmail'), purpose: 'registration', code: verify.code })
       setVerify((v) => ({ ...v, verified: true, token: result.verificationToken, error: '' })); toast.success('Email verified')
     } catch (e) { setVerify((v) => ({ ...v, error: errorMessage(e) })) }
+=======
+    setVerify({ sent: true, code: '', verified: false, error: '' })
+    toast.success(`Verification code sent to ${getValues('ownerEmail')}`)
+  }
+  const checkCode = () => {
+    if (verify.code === DEMO_CODE) { setVerify((v) => ({ ...v, verified: true, error: '' })); toast.success('Email verified') }
+    else setVerify((v) => ({ ...v, error: 'That code is incorrect. Try again.' }))
+>>>>>>> origin/main
   }
 
   const onSubmit = async (v) => {
@@ -78,7 +106,10 @@ export default function Register() {
         business: { name: v.businessName, type: v.businessType, category: v.category, email: v.businessEmail, phone: v.businessPhone, website: v.website, country: v.country, state: v.state, city: v.city, address: v.address, description: v.description },
         operations: { branchCount: v.branchCount, employeeCount: v.employeeCount, monthlyCustomers: v.monthlyCustomers, monthlyTransactions: v.monthlyTransactions, hours: `${v.openTime}-${v.closeTime}`, openingDate: v.openingDate, offerings: v.offerings, branches: v.branches },
         owner: { fullName: v.ownerName, email: v.ownerEmail, phone: v.ownerPhone, password: v.password },
+<<<<<<< HEAD
         verificationToken: verify.token,
+=======
+>>>>>>> origin/main
       })
       sessionStorage.setItem('fai_last_registration', JSON.stringify(res))
       nav('/registration-success', { replace: true })
@@ -195,9 +226,15 @@ export default function Register() {
                 {verify.sent && !verify.verified && (
                   <div className="rounded-xl border border-line p-4">
                     <p className="flex items-center gap-2 text-sm font-medium"><MailCheck size={16} className="text-primary" />Enter the 6-digit code</p>
+<<<<<<< HEAD
                     <p className="mt-1 text-xs text-muted">We sent a code to your inbox. Codes expire after 10 minutes. Use Gmail, Outlook/Hotmail, Yahoo, iCloud, Proton, or AOL.</p>
                     <div className="mt-3 flex gap-2">
                       <Input inputMode="numeric" maxLength={6} placeholder="6-digit code" aria-label="Verification code" value={verify.code} onChange={(ev) => setVerify((v) => ({ ...v, code: ev.target.value.replace(/\D/g, ''), error: '' }))} />
+=======
+                    <p className="mt-1 text-xs text-muted">Simulated: no email is sent. Use code <strong>{DEMO_CODE}</strong>.</p>
+                    <div className="mt-3 flex gap-2">
+                      <Input inputMode="numeric" maxLength={6} placeholder="123456" aria-label="Verification code" value={verify.code} onChange={(ev) => setVerify((v) => ({ ...v, code: ev.target.value.replace(/\D/g, ''), error: '' }))} />
+>>>>>>> origin/main
                       <button type="button" onClick={checkCode} className="btn-primary shrink-0">Confirm</button>
                     </div>
                   </div>
@@ -232,7 +269,11 @@ export default function Register() {
               : <button key="submit" type="submit" disabled={isSubmitting} className="btn-primary">{isSubmitting ? <><Loader2 size={16} className="animate-spin" />Registering…</> : 'Register business'}</button>}
           </div>
         </form>
+<<<<<<< HEAD
         
+=======
+        <div className="mt-4"><SimulatedBadge>Simulated registration: details are saved in this browser only.</SimulatedBadge></div>
+>>>>>>> origin/main
       </div>
     </div>
   )

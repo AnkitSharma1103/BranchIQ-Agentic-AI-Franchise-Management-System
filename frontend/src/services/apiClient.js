@@ -1,7 +1,11 @@
 import axios from 'axios'
 import { handlers } from '../mocks/handlers'
 
+<<<<<<< HEAD
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'  // real API unless mock mode is explicitly requested
+=======
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+>>>>>>> origin/main
 
 // Mock adapter: resolves requests from src/mocks/handlers.js. Disabled when VITE_USE_MOCK=false.
 const mockAdapter = async (config) => {
@@ -32,6 +36,7 @@ export const apiClient = axios.create({
   ...(USE_MOCK ? { adapter: mockAdapter } : {}),
 })
 
+<<<<<<< HEAD
 const readSession = () => {
   try { return JSON.parse(localStorage.getItem('fai_session') || sessionStorage.getItem('fai_session') || 'null') } catch { return null }
 }
@@ -57,3 +62,12 @@ export const errorMessage = (e) => {
     return `Cannot reach the server at ${apiClient.defaults.baseURL}. Make sure the backend is running (uvicorn) and that VITE_API_BASE_URL is correct.`
   return e?.message || 'Something went wrong. Try again.'
 }
+=======
+apiClient.interceptors.request.use((cfg) => {
+  const token = JSON.parse(localStorage.getItem('fai_session') || 'null')?.token
+  if (token) cfg.headers.Authorization = `Bearer ${token}`
+  return cfg
+})
+
+export const errorMessage = (e) => e?.response?.data?.message || e?.message || 'Something went wrong. Try again.'
+>>>>>>> origin/main

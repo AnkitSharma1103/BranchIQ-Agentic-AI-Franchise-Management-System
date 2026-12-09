@@ -14,7 +14,11 @@ import { CATALOG, PAYMENTS } from '../../config/catalog'
 import { exportCsv } from '../../utils/csv'
 import { inr, lakh, num, fmtDate } from '../../utils/format'
 
+<<<<<<< HEAD
 const axis = { fontSize: 12, fill: '#64748B' }
+=======
+const axis = { fontSize: 12, fill: '#77778C' }
+>>>>>>> origin/main
 const EMPTY = { q: '', branchId: '', status: '', payment: '', from: '', to: '' }
 
 export default function Sales() {
@@ -71,9 +75,15 @@ export default function Sales() {
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <ChartCard title="Revenue trend" className="lg:col-span-2"><div className="h-64"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+<<<<<<< HEAD
           <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0D9488" stopOpacity={0.25} /><stop offset="100%" stopColor="#0D9488" stopOpacity={0} /></linearGradient></defs>
           <CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} minTickGap={24} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 100000 ? lakh(v) : `₹${Math.round(v / 1000)}k`)} width={56} /><Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Area dataKey="revenue" type="monotone" stroke="#0D9488" strokeWidth={2.5} fill="url(#sg)" /></AreaChart></ResponsiveContainer></div></ChartCard>
         <ChartCard title="Branch comparison"><div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={compare} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E2E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={56} /><Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Bar dataKey="revenue" fill="#0D9488" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
+=======
+          <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7C3AED" stopOpacity={0.25} /><stop offset="100%" stopColor="#7C3AED" stopOpacity={0} /></linearGradient></defs>
+          <CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} minTickGap={24} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={(v) => (v >= 100000 ? lakh(v) : `₹${Math.round(v / 1000)}k`)} width={56} /><Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Area dataKey="revenue" type="monotone" stroke="#7C3AED" strokeWidth={2.5} fill="url(#sg)" /></AreaChart></ResponsiveContainer></div></ChartCard>
+        <ChartCard title="Branch comparison"><div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={compare} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}><CartesianGrid vertical={false} stroke="#E8E8F0" /><XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} /><YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={lakh} width={56} /><Tooltip formatter={(v) => [inr(v), 'Revenue']} /><Bar dataKey="revenue" fill="#7C3AED" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></ChartCard>
+>>>>>>> origin/main
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={f.q} onChange={set('q')} placeholder="Search ID, customer or item" />

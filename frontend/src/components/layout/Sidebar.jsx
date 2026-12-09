@@ -7,8 +7,12 @@ import { useBusiness } from '../../context/BusinessContext'
 export function useNavItems() {
   const { can, cfg, user } = useBusiness()
   const home = user.role === 'MANAGER' ? '/manager-dashboard' : '/dashboard'
+<<<<<<< HEAD
   // Staff have no dashboard (it shows revenue); their home is Appointments.
   return NAV_ITEMS.filter((n) => can(n.perm) && !(user.role === 'STAFF' && n.key === 'dashboard')).map((n) => ({ ...n, to: n.to ?? home, label: n.typeLabel ? cfg.labels[n.typeLabel] : n.label }))
+=======
+  return NAV_ITEMS.filter((n) => can(n.perm)).map((n) => ({ ...n, to: n.to ?? home, label: n.typeLabel ? cfg.labels[n.typeLabel] : n.label }))
+>>>>>>> origin/main
 }
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen, onClose }) {

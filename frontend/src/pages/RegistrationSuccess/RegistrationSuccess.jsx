@@ -18,7 +18,11 @@ export default function RegistrationSuccess() {
   }
   const download = () => {
     const text = [
+<<<<<<< HEAD
       'Branch_IQ — Registration details', '',
+=======
+      'BranchIQ — Registration details', '',
+>>>>>>> origin/main
       `Business Name: ${r.businessName}`, `Business ID: ${r.businessId}`, `Owner: ${r.ownerName}`,
       `Business Type: ${typeLabel(r.businessType)}`, `Status: ${r.status}`, `Registered: ${new Date(r.registeredAt).toLocaleString('en-IN')}`, '',
       'Use the Business ID, your email and password to log in.', 'The Business ID identifies your business. It is not a secret, but keep your password private.',

@@ -14,6 +14,11 @@ const seed = () => ({
     { id: 'usr-mgr-demo', businessId: D, name: 'Aman Verma', email: 'manager@demo.com', phone: '+91 98111 22233', password: 'Demo@123', role: 'MANAGER', branchIds: ['br-modinagar'], status: 'Active', lastLogin: null },
     { id: 'usr-mgr-rahul', businessId: D, name: 'Rahul Singh', email: 'rahul@demo.com', phone: '+91 98222 33344', password: 'Demo@123', role: 'MANAGER', branchIds: ['br-meerut'], status: 'Active', lastLogin: null },
     { id: 'usr-mgr-priya', businessId: D, name: 'Priya Gupta', email: 'priya@demo.com', phone: '+91 98333 44455', password: 'Demo@123', role: 'MANAGER', branchIds: ['br-hapur'], status: 'Active', lastLogin: null },
+<<<<<<< HEAD
+=======
+    { id: 'usr-franchise-demo', businessId: D, name: 'Vikram Mehta', email: 'franchise@demo.com', phone: '+91 98444 55566', password: 'Demo@123', role: 'FRANCHISE_OWNER', branchIds: ['br-modinagar', 'br-meerut'], status: 'Active', lastLogin: null },
+    { id: 'usr-staff-demo', businessId: D, name: 'Neha Kapoor', email: 'staff@demo.com', phone: '+91 98555 66677', password: 'Demo@123', role: 'STAFF', branchIds: ['br-modinagar'], permissions: ['appointments.manage', 'ai.use'], status: 'Active', lastLogin: null },
+>>>>>>> origin/main
   ],
   branches: [
     { id: 'br-modinagar', businessId: D, name: 'Modinagar', city: 'Modinagar', managerId: 'usr-mgr-demo', status: 'Active' },
