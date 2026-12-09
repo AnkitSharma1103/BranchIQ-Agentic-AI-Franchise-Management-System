@@ -44,6 +44,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="Active")
+    monthly_salary: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
+    payroll_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     permissions: Mapped[list | None] = mapped_column(JSON)  # manager permission keys
     last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -107,6 +109,8 @@ class Employee(Base):
     joined_on: Mapped[date] = mapped_column(Date, default=date.today)
     performance: Mapped[int] = mapped_column(Integer, default=75)
     status: Mapped[str] = mapped_column(String(20), default="Active")
+    monthly_salary: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
+    payroll_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

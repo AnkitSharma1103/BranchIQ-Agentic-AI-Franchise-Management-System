@@ -11,12 +11,14 @@ import Modal from '../../components/common/Modal'
 import { Field, Input } from '../../components/common/Field'
 import { Skeleton, ErrorState, StatusBadge } from '../../components/common/ui'
 import { PERMISSIONS, MANAGER_DEFAULT, STAFF_DEFAULT, STAFF_FORBIDDEN } from '../../config/permissions'
-import { initials, ago } from '../../utils/format'
+import { initials, ago, inr } from '../../utils/format'
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Enter the manager’s full name'),
   email: z.string().email('Enter a valid email'),
   phone: z.string().regex(/^$|^[+\d][\d\s-]{8,14}$/, 'Enter a valid phone number').optional(),
+  monthlySalary: z.coerce.number().min(0).optional(),
+  payrollAmount: z.coerce.number().min(0).optional(),
 })
 const GRANTABLE = PERMISSIONS.filter((p) => p.key !== 'users.invite')
 const linkFor = (t) => `${window.location.origin}/invite/${t}`
@@ -47,15 +49,16 @@ export default function UsersPage() {
       <div className="card overflow-hidden">
         {!data ? <div className="space-y-3 p-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div> : (
           <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm">
-            <thead><tr className="border-b border-line bg-canvas text-left text-muted">{['Name', 'Email', 'Role', 'Assigned branches', 'Status', 'Last login', 'Actions'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+            <thead><tr className="border-b border-line bg-canvas text-left text-muted">{['Name', 'Email', 'Role', 'Assigned branches', 'Monthly salary', 'Payroll amount', 'Status', 'Last login', 'Actions'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
             <tbody>{data.users.map((u) => {
               const owner = u.role === 'OWNER', invited = u.status === 'Invited'
               return (
                 <tr key={u.id} className={`border-b border-line last:border-0 ${loading ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-3.5"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u.name)}</span><span className="font-semibold">{u.name}</span></div></td>
                   <td className="px-4">{u.email}</td>
-                  <td className="px-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${owner ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>{owner ? 'Owner' : 'Manager'}</span></td>
+                  <td className="px-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${owner ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>{u.role === 'OWNER' ? 'Owner' : u.role === 'STAFF' ? 'Staff' : 'Manager'}</span></td>
                   <td className="px-4">{owner ? <span className="text-muted">All branches</span> : <div className="flex flex-wrap gap-1.5">{u.branchIds.map((id) => <span key={id} className="rounded-full border border-line px-2.5 py-0.5 text-xs">{branchName(id)}</span>)}</div>}</td>
+                  <td className="px-4">{owner ? '—' : inr(u.monthlySalary ?? 0)}</td><td className="px-4">{owner ? '—' : inr(u.payrollAmount ?? 0)}</td>
                   <td className="px-4"><StatusBadge status={u.status} /></td>
                   <td className="px-4 text-muted">{invited ? 'Invitation pending' : ago(u.lastLogin)}</td>
                   <td className="px-4">
@@ -112,13 +115,13 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
   const grantable = role === 'STAFF' ? GRANTABLE.filter((p) => !STAFF_FORBIDDEN.includes(p.key)) : GRANTABLE
   const pickRole = (r) => { setRole(r); setPerms(r === 'STAFF' ? STAFF_DEFAULT : MANAGER_DEFAULT) }
   const [branchErr, setBranchErr] = useState(''), [serverErr, setServerErr] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '' } })
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '', monthlySalary: user?.monthlySalary ?? 39000, payrollAmount: user?.payrollAmount ?? 39000 } })
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   const submit = handleSubmit(async (v) => {
     if (!branchIds.length) { setBranchErr('Assign at least one branch'); return }
     setServerErr('')
-    const err = await onSubmit({ name: v.name, email: v.email, phone: v.phone, branchIds, permissions: perms.filter((p) => role !== 'STAFF' || !STAFF_FORBIDDEN.includes(p)), role })
+    const err = await onSubmit({ name: v.name, email: v.email, phone: v.phone, monthlySalary: edit ? v.monthlySalary : undefined, payrollAmount: edit ? v.payrollAmount : undefined, branchIds, permissions: perms.filter((p) => role !== 'STAFF' || !STAFF_FORBIDDEN.includes(p)), role })
     if (err) setServerErr(err)
   }, () => { if (!branchIds.length) setBranchErr('Assign at least one branch') })
   return (
@@ -130,6 +133,7 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
           <Field label="Phone" optional error={errors.phone?.message}><Input type="tel" placeholder="+91 98765 43210" error={errors.phone} {...register('phone')} /></Field>
         </div>
         <Field label="Email" error={errors.email?.message} hint={edit ? 'Email can’t be changed after the invitation.' : undefined}><Input type="email" disabled={edit} placeholder="manager@business.com" error={errors.email} {...register('email')} /></Field>
+        {edit && user?.status !== 'Invited' && <div className="grid gap-4 sm:grid-cols-2"><Field label="Monthly salary (₹)" error={errors.monthlySalary?.message}><Input type="number" min="0" step="0.01" error={errors.monthlySalary} {...register('monthlySalary')} /></Field><Field label="Payroll amount (₹)" error={errors.payrollAmount?.message}><Input type="number" min="0" step="0.01" error={errors.payrollAmount} {...register('payrollAmount')} /></Field></div>}
         <fieldset><legend className="label">Role</legend>
           <div className="flex gap-2">{[['MANAGER', 'Manager', 'Branch operations and reports'], ['STAFF', 'Staff', 'Day-to-day work only. No revenue, sales or staff data']].map(([v, l, d]) => <label key={v} className={`flex-1 rounded-xl border p-3 text-sm ${edit ? 'opacity-70' : 'cursor-pointer'} ${role === v ? 'border-primary bg-primary/5' : 'border-line'}`}><input type="radio" className="sr-only" name="role" value={v} checked={role === v} disabled={edit} onChange={() => pickRole(v)} /><span className="font-semibold">{l}</span><span className="block text-xs text-muted">{d}</span></label>)}</div>
         </fieldset>

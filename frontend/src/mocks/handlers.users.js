@@ -11,7 +11,7 @@ function syncBranchManagers(db, userId, businessId, branchIds) {
     if (branchIds.includes(b.id) && !b.managerId) b.managerId = userId
   }
 }
-const pendingRow = (i) => ({ id: i.id, name: i.name, email: i.email, phone: i.phone, role: 'MANAGER', branchIds: i.branchIds, permissions: i.permissions, status: 'Invited', lastLogin: null, inviteToken: i.token })
+const pendingRow = (i) => ({ id: i.id, name: i.name, email: i.email, phone: i.phone, role: i.role ?? 'MANAGER', branchIds: i.branchIds, permissions: i.permissions, status: 'Invited', lastLogin: null, inviteToken: i.token })
 
 export const userHandlers = {
   'GET /users': async () => {
@@ -29,7 +29,7 @@ export const userHandlers = {
       throw fail(409, 'This email already belongs to your team or has a pending invitation.')
     const valid = db.branches.filter((b) => b.businessId === o.businessId).map((b) => b.id)
     if (!p.branchIds?.length || p.branchIds.some((id) => !valid.includes(id))) throw fail(400, 'Select at least one of your branches.')
-    const inv = { id: uid('inv'), token: token(), businessId: o.businessId, invitedBy: o.id, name: p.name.trim(), email, phone: p.phone ?? '', branchIds: p.branchIds, permissions: p.permissions ?? MANAGER_DEFAULT, status: 'Pending', createdAt: new Date().toISOString() }
+    const inv = { id: uid('inv'), token: token(), businessId: o.businessId, invitedBy: o.id, name: p.name.trim(), email, phone: p.phone ?? '', role: p.role ?? 'MANAGER', branchIds: p.branchIds, permissions: p.permissions ?? MANAGER_DEFAULT, status: 'Pending', createdAt: new Date().toISOString() }
     db.invitations.push(inv); saveDb(db)
     return pendingRow(inv)
   },
@@ -48,6 +48,8 @@ export const userHandlers = {
     }
     if (p.name) target.name = p.name.trim()
     if (p.phone !== undefined) target.phone = p.phone
+    if (p.monthlySalary !== undefined) target.monthlySalary = Number(p.monthlySalary)
+    if (p.payrollAmount !== undefined) target.payrollAmount = Number(p.payrollAmount)
     if (p.permissions) target.permissions = p.permissions
     if (p.status && !inv) target.status = p.status
     if (!inv) syncBranchManagers(db, target.id, o.businessId, target.status === 'Active' ? target.branchIds : [])
@@ -82,9 +84,10 @@ export const userHandlers = {
     const db = loadDb(), i = db.invitations.find((x) => x.token === params.token)
     if (!i || i.status !== 'Pending') throw fail(404, 'This invitation is invalid, already used, or has been revoked.')
     if (!password || password.length < 8) throw fail(400, 'Password must be at least 8 characters.')
-    const user = { id: uid('usr'), businessId: i.businessId, name: i.name, email: i.email, phone: i.phone, password, role: 'MANAGER', branchIds: i.branchIds, permissions: i.permissions, status: 'Active', lastLogin: null }
+    const role = i.role ?? 'MANAGER', monthlySalary = role === 'MANAGER' ? 39000 : 24000
+    const user = { id: uid('usr'), businessId: i.businessId, name: i.name, email: i.email, phone: i.phone, password, role, monthlySalary, payrollAmount: monthlySalary, branchIds: i.branchIds, permissions: i.permissions, status: 'Active', lastLogin: null }
     db.users.push(user); i.status = 'Accepted'
-    syncBranchManagers(db, user.id, i.businessId, i.branchIds)
+    if (role === 'MANAGER') syncBranchManagers(db, user.id, i.businessId, i.branchIds)
     saveDb(db)
     return { businessId: i.businessId, email: i.email }
   },

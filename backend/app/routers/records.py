@@ -71,6 +71,7 @@ def ser_employees(db, bid, rows):
                                                                                  Appointment.date >= utcnow().date()).group_by(Appointment.employee_id)).all())
     return [{"id": str(e.id), "businessId": str(e.business_id), "branchId": str(e.branch_id), "empCode": e.emp_code, "name": e.name, "position": e.position,
              "phone": e.phone or "", "email": e.email or "", "joinedOn": iso(e.joined_on), "performance": e.performance, "status": e.status,
+             "monthlySalary": f(e.monthly_salary), "payrollAmount": f(e.payroll_amount),
              "branchName": br.get(e.branch_id), "completed": done.get(e.id, 0), "upcoming": up.get(e.id, 0)} for e in rows]
 
 
@@ -90,10 +91,10 @@ OWNER_WRITE = {"sales", "employees"}  # per the original spec: managers can view
 REQUIRED = {"sales": ["branchId", "item", "amount", "payment"], "customers": ["branchId", "name", "phone"], "inventory": ["branchId", "name", "category", "quantity", "reorderLevel", "unitPrice"],
             "employees": ["branchId", "name", "position"], "appointments": ["branchId", "customerId", "employeeId", "service", "date", "time", "price"]}
 FIELDS = {"sales": ["branchId", "customerId", "item", "category", "amount", "payment", "status", "date"], "customers": ["branchId", "name", "phone", "email", "joinedOn"],
-          "inventory": ["branchId", "name", "category", "sku", "quantity", "reorderLevel", "unitPrice"], "employees": ["branchId", "name", "position", "phone", "email", "joinedOn", "performance", "status"],
+          "inventory": ["branchId", "name", "category", "sku", "quantity", "reorderLevel", "unitPrice"], "employees": ["branchId", "name", "position", "phone", "email", "joinedOn", "performance", "status", "monthlySalary", "payrollAmount"],
           "appointments": ["branchId", "customerId", "employeeId", "service", "date", "time", "price", "status"]}
-SNAKE = {"branchId": "branch_id", "customerId": "customer_id", "employeeId": "employee_id", "joinedOn": "joined_on", "reorderLevel": "reorder_level", "unitPrice": "unit_price"}
-NUM = {"amount", "quantity", "reorderLevel", "unitPrice", "price", "performance"}
+SNAKE = {"branchId": "branch_id", "customerId": "customer_id", "employeeId": "employee_id", "joinedOn": "joined_on", "reorderLevel": "reorder_level", "unitPrice": "unit_price", "monthlySalary": "monthly_salary", "payrollAmount": "payroll_amount"}
+NUM = {"amount", "quantity", "reorderLevel", "unitPrice", "price", "performance", "monthlySalary", "payrollAmount"}
 VALID = {"payment": {"UPI", "Cash", "Card", "Wallet"}, "status": None}
 
 
@@ -159,7 +160,12 @@ def check_refs(ctx: Ctx, rec: dict):
 def ser(ctx: Ctx, coll, rows):
     if coll == "customers":  # lifetime spend is confidential: hidden unless the user holds finance.confidential
         return ser_customers(ctx.db, ctx.business_id, rows, mask=not ctx.can("finance.confidential"))
-    return SER[coll](ctx.db, ctx.business_id, rows)
+    out = SER[coll](ctx.db, ctx.business_id, rows)
+    if coll == "employees" and not ctx.can("finance.confidential"):
+        for row in out:
+            row.pop("monthlySalary", None)
+            row.pop("payrollAmount", None)
+    return out
 
 
 def scoped(ctx: Ctx, coll):

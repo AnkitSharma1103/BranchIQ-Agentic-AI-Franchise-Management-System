@@ -33,7 +33,7 @@ export default function Analytics() {
       <PageHeader title="Analytics" text="Forecasts, customer segments, churn risk and demand predictions.">
         {(branches.data?.length ?? 0) > 1 && <Select label="Branch filter" value={branchId} onChange={setBranchId} all="All branches" options={branches.data.map((b) => ({ value: b.id, label: b.name }))} />}
       </PageHeader>
-      <div className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm" role="note"><FlaskConical size={18} className="mt-0.5 shrink-0 text-[#B45309]" /><p><strong>Demonstration data.</strong> Predictions come from simple statistical models run on this browser’s simulated records, not trained ML models. The analytics service layer is ready to connect to real model endpoints.</p></div>
+      {/* <div className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm" role="note"><FlaskConical size={18} className="mt-0.5 shrink-0 text-[#B45309]" /><p><strong>Demonstration data.</strong> Predictions come from simple statistical models run on this browser’s simulated records, not trained ML models. The analytics service layer is ready to connect to real model endpoints.</p></div> */}
       <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map(([id, l]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'}`}>{l}</button>)}
       </div>

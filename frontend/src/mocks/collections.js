@@ -6,14 +6,14 @@ import { uid } from '../utils/id'
 import { branchStats, revenueSeries, labels } from './dashboardData'
 
 const DAY = 86400000
-const NUM = ['amount', 'price', 'quantity', 'reorderLevel', 'unitPrice', 'performance']
+const NUM = ['amount', 'price', 'quantity', 'reorderLevel', 'unitPrice', 'performance', 'monthlySalary', 'payrollAmount']
 const today = () => new Date().toISOString().slice(0, 10)
 
 const SPEC = {
   sales: { prefix: 'sale', read: 'sales.view', write: 'owner', fields: ['branchId', 'customerId', 'item', 'category', 'amount', 'payment', 'status', 'date'], required: ['branchId', 'item', 'amount', 'payment'] },
   customers: { prefix: 'cus', read: 'customers.manage', write: 'customers.manage', fields: ['branchId', 'name', 'phone', 'email', 'joinedOn'], required: ['branchId', 'name', 'phone'] },
   inventory: { prefix: 'inv', read: 'inventory.manage', write: 'inventory.manage', fields: ['branchId', 'name', 'category', 'sku', 'quantity', 'reorderLevel', 'unitPrice'], required: ['branchId', 'name', 'category', 'quantity', 'reorderLevel', 'unitPrice'] },
-  employees: { prefix: 'emp', read: 'employees.view', write: 'owner', fields: ['branchId', 'name', 'position', 'phone', 'email', 'joinedOn', 'performance', 'status'], required: ['branchId', 'name', 'position', 'phone'] },
+  employees: { prefix: 'emp', read: 'employees.view', write: 'owner', fields: ['branchId', 'name', 'position', 'phone', 'email', 'joinedOn', 'performance', 'status', 'monthlySalary', 'payrollAmount'], required: ['branchId', 'name', 'position', 'phone'] },
   appointments: { prefix: 'apt', read: 'appointments.manage', write: 'appointments.manage', fields: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price', 'status'], required: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price'] },
 }
 
@@ -81,7 +81,9 @@ function crud(coll) {
       const { db, u } = open(coll, 'read')
       if (query?.branchId && !allowed(u, query.branchId)) throw fail(403, 'You are not assigned to this branch.')
       let rows = visible(db, u, coll); if (query?.branchId) rows = rows.filter((r) => r.branchId === query.branchId)
-      return enrich[coll](db, rows).sort(sortNew[coll])
+      const result = enrich[coll](db, rows).sort(sortNew[coll])
+      if (coll === 'employees' && !hasPermission(u, 'finance.confidential')) result.forEach(({ monthlySalary, payrollAmount, ...visibleRow }, i) => { result[i] = visibleRow })
+      return result
     },
     [`POST /${coll}`]: async (body) => {
       await wait(350)
@@ -91,7 +93,7 @@ function crud(coll) {
       const full = { id: uid(spec.prefix), businessId: u.businessId, ...rec }
       if (coll === 'sales') Object.assign(full, { txn: nextTxn(db, u.businessId), date: rec.date || new Date().toISOString(), status: rec.status || 'Completed', customerId: rec.customerId || null })
       if (coll === 'customers') { full.joinedOn = rec.joinedOn || today(); full.email ??= '' }
-      if (coll === 'employees') Object.assign(full, { empCode: nextEmpCode(db, u.businessId), joinedOn: rec.joinedOn || today(), status: rec.status || 'Active', performance: rec.performance ?? 75 })
+      if (coll === 'employees') Object.assign(full, { empCode: nextEmpCode(db, u.businessId), joinedOn: rec.joinedOn || today(), status: rec.status || 'Active', performance: rec.performance ?? 75, monthlySalary: rec.monthlySalary ?? 24000, payrollAmount: rec.payrollAmount ?? rec.monthlySalary ?? 24000 })
       if (coll === 'inventory') full.sku ||= `SKU-${Math.floor(Math.random() * 90000 + 10000)}`
       if (coll === 'appointments') full.status = rec.status || 'Scheduled'
       db[coll].push(full); saveDb(db)

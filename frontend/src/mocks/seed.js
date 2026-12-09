@@ -32,7 +32,8 @@ function seedBranch(db, b) {
   const emps = []
   for (let i = 0; i < st.employees; i++) {
     const p = person()
-    const e = { ...base, id: `emp-${b.id}-${i}`, empCode: nextEmpCode(db, b.businessId), name: p.name, position: i === 0 ? 'Branch Supervisor' : pick(pos), phone: p.phone, email: p.email, joinedOn: dateOnly(now - (30 + r() * 1000) * DAY), performance: 68 + Math.floor(r() * 30), status: r() < 0.92 ? 'Active' : 'On leave' }
+    const position = i === 0 ? 'Branch Supervisor' : pick(pos), monthlySalary = /supervisor|senior/i.test(position) ? 30000 : 24000
+    const e = { ...base, id: `emp-${b.id}-${i}`, empCode: nextEmpCode(db, b.businessId), name: p.name, position, monthlySalary, payrollAmount: monthlySalary, phone: p.phone, email: p.email, joinedOn: dateOnly(now - (30 + r() * 1000) * DAY), performance: 68 + Math.floor(r() * 30), status: r() < 0.92 ? 'Active' : 'On leave' }
     db.employees.push(e); emps.push(e)
   }
 

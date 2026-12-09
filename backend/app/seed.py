@@ -46,12 +46,12 @@ def seed(db, reset=False):
         branches[name] = b
     db.flush()
     for name, email, br in MANAGERS:
-        m = User(business_id=biz.id, name=name, email=email, phone="+91 98111 22233", password_hash=pw, role="MANAGER")
+        m = User(business_id=biz.id, name=name, email=email, phone="+91 98111 22233", password_hash=pw, role="MANAGER", monthly_salary=39000, payroll_amount=39000)
         db.add(m)
         db.flush()
         db.add(UserBranch(user_id=m.id, branch_id=branches[br].id))
         branches[br].manager_id = m.id
-    st = User(business_id=biz.id, name="Sana Qureshi", email="staff@demo.com", phone="+91 98111 22244", password_hash=pw, role="STAFF")
+    st = User(business_id=biz.id, name="Sana Qureshi", email="staff@demo.com", phone="+91 98111 22244", password_hash=pw, role="STAFF", monthly_salary=24000, payroll_amount=24000)
     db.add(st)
     db.flush()
     db.add(UserBranch(user_id=st.id, branch_id=branches["Modinagar"].id))
@@ -63,7 +63,7 @@ def seed(db, reset=False):
         for i in range(max(4, int(10 * scale))):
             n_emp += 1
             e = Employee(business_id=biz.id, branch_id=b.id, emp_code=f"EMP-{n_emp:03d}", name=f"{r.choice(FIRST)} {r.choice(LAST)}",
-                         position="Branch Supervisor" if i == 0 else r.choice(POSITIONS), phone=f"+91 9{r.randint(10**8, 10**9 - 1)}",
+                         position="Branch Supervisor" if i == 0 else r.choice(POSITIONS), monthly_salary=30000 if i == 0 else 24000, payroll_amount=30000 if i == 0 else 24000, phone=f"+91 9{r.randint(10**8, 10**9 - 1)}",
                          joined_on=date.today() - timedelta(days=r.randint(60, 1000)), performance=r.randint(68, 97), status="Active" if r.random() < 0.92 else "On leave")
             db.add(e)
             emps.append(e)

@@ -208,6 +208,8 @@ class UserPatch(BaseModel):
     branchIds: list[str] | None = None
     permissions: list[str] | None = None
     status: str | None = None
+    monthlySalary: float | None = Field(None, ge=0)
+    payrollAmount: float | None = Field(None, ge=0)
 
 
 @router.patch("/users/{uid}")
@@ -234,6 +236,10 @@ def patch_user(uid: str, body: UserPatch, ctx: Ctx = Depends(current)):
         return invite_row(inv)
     if body.status in ("Active", "Suspended"):
         target.status = body.status
+    if body.monthlySalary is not None:
+        target.monthly_salary = body.monthlySalary
+    if body.payrollAmount is not None:
+        target.payroll_amount = body.payrollAmount
     if ids is not None:
         for a in db.scalars(select(UserBranch).where(UserBranch.user_id == target.id)):
             db.delete(a)
@@ -294,8 +300,9 @@ class AcceptIn(BaseModel):
 def accept(token: str, body: AcceptIn, db: Session = Depends(get_db)):
     inv = _pending(db, token)
     biz = db.get(Business, inv.business_id)
+    salary = 39000 if inv.role == "MANAGER" else 24000
     user = User(business_id=inv.business_id, name=inv.name, email=inv.email, phone=inv.phone, password_hash=hash_password(body.password),
-                role=inv.role, permissions=inv.permissions)
+                role=inv.role, permissions=inv.permissions, monthly_salary=salary, payroll_amount=salary)
     db.add(user)
     db.flush()
     valid = set(db.scalars(select(Branch.id).where(Branch.business_id == inv.business_id)))

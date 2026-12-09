@@ -11,7 +11,7 @@ import FormModal from '../../components/common/FormModal'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import Modal from '../../components/common/Modal'
 import { exportCsv } from '../../utils/csv'
-import { fmtDate, todayStr } from '../../utils/format'
+import { fmtDate, todayStr, inr } from '../../utils/format'
 
 const axis = { fontSize: 12, fill: '#64748B' }
 const STATUSES = ['Active', 'On leave', 'Inactive']
@@ -38,17 +38,18 @@ export default function Employees() {
     { name: 'branchId', label: 'Branch', type: 'select', options: bopts }, { name: 'name', label: 'Full name', placeholder: 'Sneha Kapoor' },
     { name: 'position', label: 'Position', placeholder: 'Senior Stylist' }, { name: 'phone', label: 'Phone', type: 'tel', placeholder: '+91 98765 43210' },
     { name: 'email', label: 'Email', type: 'email', optional: true }, { name: 'joinedOn', label: 'Joining date', type: 'date', optional: true },
+    { name: 'monthlySalary', label: 'Monthly salary (₹)', type: 'number', min: 0 }, { name: 'payrollAmount', label: 'Monthly payroll amount (₹)', type: 'number', min: 0 },
     { name: 'performance', label: 'Performance (%)', type: 'number', int: true, max: 100, optional: true }, { name: 'status', label: 'Status', type: 'select', options: STATUSES.map((s) => ({ value: s, label: s })) },
   ]
   const cols = [
     { key: 'name', label: 'Name', sortable: true, render: (e) => <span className="font-semibold">{e.name}</span> }, { key: 'empCode', label: 'Employee ID', sortable: true, render: (e) => <span className="font-mono text-xs">{e.empCode}</span> },
-    { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, { key: 'phone', label: 'Contact' },
+    { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, ...(isOwner ? [{ key: 'monthlySalary', label: 'Monthly salary', sortable: true, render: (e) => inr(e.monthlySalary ?? 0) }, { key: 'payrollAmount', label: 'Payroll amount', sortable: true, render: (e) => inr(e.payrollAmount ?? 0) }] : []), { key: 'phone', label: 'Contact' },
     { key: 'joinedOn', label: 'Joined', sortable: true, render: (e) => fmtDate(e.joinedOn) },
     { key: 'performance', label: 'Performance', sortable: true, render: (e) => <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-line"><div className="h-full rounded-full bg-primary" style={{ width: `${e.performance}%` }} /></div><span className="text-xs font-medium">{e.performance}%</span></div> },
     { key: 'status', label: 'Status', sortable: true, render: (e) => <StatusBadge status={e.status} /> },
     { key: 'a', label: 'Actions', render: (e) => <div className="flex"><IconBtn icon={Eye} label={`View ${e.name}`} onClick={() => setProfile(e)} />{isOwner && <><IconBtn icon={Pencil} label={`Edit ${e.name}`} onClick={() => setForm({ edit: e })} /><IconBtn icon={Trash2} danger label={`Delete ${e.name}`} onClick={() => setDel(e)} /></>}</div> },
   ]
-  const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
+  const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ...(isOwner ? [['monthlySalary', 'Monthly salary'], ['payrollAmount', 'Payroll amount']] : []), ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -75,7 +76,7 @@ export default function Employees() {
       <DataTable columns={cols} rows={filtered} loading={loading} minWidth={1050} icon={UserCog} emptyTitle="No employees match" emptyText="Adjust the filters." initialSort={{ key: 'empCode', dir: 'asc' }} />
 
       {form && <FormModal title={form.edit ? 'Edit employee' : 'Add employee'} fields={fields} submitLabel={form.edit ? 'Save changes' : 'Add employee'} onClose={() => setForm(null)}
-        defaults={form.edit ? { branchId: form.edit.branchId, name: form.edit.name, position: form.edit.position, phone: form.edit.phone, email: form.edit.email ?? '', joinedOn: form.edit.joinedOn, performance: form.edit.performance, status: form.edit.status } : { branchId: bopts.length === 1 ? bopts[0].value : '', name: '', position: '', phone: '', email: '', joinedOn: todayStr(), performance: 75, status: 'Active' }}
+        defaults={form.edit ? { branchId: form.edit.branchId, name: form.edit.name, position: form.edit.position, phone: form.edit.phone, email: form.edit.email ?? '', joinedOn: form.edit.joinedOn, performance: form.edit.performance, monthlySalary: form.edit.monthlySalary ?? 24000, payrollAmount: form.edit.payrollAmount ?? form.edit.monthlySalary ?? 24000, status: form.edit.status } : { branchId: bopts.length === 1 ? bopts[0].value : '', name: '', position: '', phone: '', email: '', joinedOn: todayStr(), performance: 75, monthlySalary: 24000, payrollAmount: 24000, status: 'Active' }}
         onSubmit={async (v) => { const ok = await run(() => (form.edit ? employeeService.update(form.edit.id, v) : employeeService.create(v)), form.edit ? 'Employee updated' : 'Employee added'); if (ok) setForm(null) }} />}
       <ConfirmDialog open={!!del} danger busy={busy} title={`Delete ${del?.name}?`} confirmLabel="Delete" onClose={() => setDel(null)} text="Employees with scheduled appointments can’t be deleted. Reassign or cancel those first."
         onConfirm={async () => { const e = del; setDel(null); await run(() => employeeService.remove(e.id), `${e.name} deleted`) }} />
@@ -83,7 +84,7 @@ export default function Employees() {
         <Modal open onClose={() => setProfile(null)} title={profile.name} footer={<button className="btn-outline" onClick={() => setProfile(null)}>Close</button>}>
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2"><StatusBadge status={profile.status} /><span className="text-muted">{profile.position} · {profile.branchName}</span></div>
-            <dl className="divide-y divide-line rounded-xl border border-line">{[['Employee ID', profile.empCode], ['Phone', profile.phone], ['Email', profile.email || '—'], ['Joined', fmtDate(profile.joinedOn)], [`Completed ${cfg.labels.appointments.toLowerCase()}`, profile.completed], ['Upcoming', profile.upcoming]].map(([k, v]) => <div key={k} className="flex justify-between px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+            <dl className="divide-y divide-line rounded-xl border border-line">{[['Employee ID', profile.empCode], ['Phone', profile.phone], ['Email', profile.email || '—'], ['Joined', fmtDate(profile.joinedOn)], ...(isOwner ? [['Monthly salary', inr(profile.monthlySalary ?? 0)], ['Payroll amount', inr(profile.payrollAmount ?? 0)]] : []), [`Completed ${cfg.labels.appointments.toLowerCase()}`, profile.completed], ['Upcoming', profile.upcoming]].map(([k, v]) => <div key={k} className="flex justify-between px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
             <div><div className="mb-1.5 flex justify-between"><span className="font-medium">Performance</span><span>{profile.performance}%</span></div><div className="h-2 rounded-full bg-line"><div className="h-full rounded-full bg-primary" style={{ width: `${profile.performance}%` }} /></div></div>
           </div>
         </Modal>)}

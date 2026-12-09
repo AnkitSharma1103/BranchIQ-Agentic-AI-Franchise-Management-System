@@ -30,6 +30,7 @@ def branch_ids_for(db, u: User) -> list:
 def user_out(db, u: User, code: str) -> dict:
     return {"id": str(u.id), "businessId": code, "name": u.name,
             "email": u.email, "phone": u.phone, "role": u.role, "branchIds": branch_ids_for(db, u), "status": u.status,
+            "monthlySalary": f(u.monthly_salary), "payrollAmount": f(u.payroll_amount),
             "lastLogin": iso(u.last_login),
             **({"permissions": effective_permissions(u)} if u.role in ("MANAGER", "STAFF") else {})}
 
@@ -41,5 +42,6 @@ def branch_min(b: Branch) -> dict:
 
 def invite_row(i: Invitation) -> dict:
     return {"id": str(i.id), "name": i.name, "email": i.email, "phone": i.phone, "role": i.role,
+            "monthlySalary": 39000 if i.role == "MANAGER" else 24000, "payrollAmount": 39000 if i.role == "MANAGER" else 24000,
             "branchIds": i.branch_ids, "permissions": i.permissions or default_permissions(i.role), "status": "Invited",
             "lastLogin": None, "inviteToken": i.token}
