@@ -149,10 +149,11 @@ def _sync_managers(db, business_id, user_id, branch_ids):
 
 
 def _clean_perms(role, perms):
+    if role == "FRANCHISE_OWNER":
+        return default_permissions(role)
     if perms is None:
         return None
-    forbidden = STAFF_FORBIDDEN | ({"finance.confidential"} if role == "FRANCHISE_OWNER" else set())
-    return [p for p in perms if p not in forbidden]
+    return [p for p in perms if not (role == "STAFF" and p in STAFF_FORBIDDEN)]
 
 
 def _scope_user(ctx: Ctx, user: User):
@@ -249,8 +250,6 @@ def patch_user(uid: str, body: UserPatch, ctx: Ctx = Depends(current)):
         target.phone = body.phone
     if body.permissions is not None:
         target.permissions = _clean_perms(target.role if not inv else inv.role, body.permissions)
-        if ctx.is_franchise_owner:
-            target.permissions = [p for p in target.permissions if p != "finance.confidential"]
     if inv:
         if ids is not None:
             inv.branch_ids = [str(i) for i in ids]

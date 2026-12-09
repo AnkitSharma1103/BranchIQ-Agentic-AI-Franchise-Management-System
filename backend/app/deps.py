@@ -29,9 +29,12 @@ def default_permissions(role: str) -> list:
 
 
 def effective_permissions(user) -> list:
+    # Franchise Owners always have the full operational feature set; their scope is
+    # controlled by outlet assignments, and confidential finance remains excluded.
+    if user.role == "FRANCHISE_OWNER":
+        return list(FRANCHISE_OWNER_DEFAULT)
     perms = user.permissions if user.permissions is not None else default_permissions(user.role)
-    forbidden = STAFF_FORBIDDEN | ({"finance.confidential"} if user.role == "FRANCHISE_OWNER" else set())
-    return [p for p in perms if p not in forbidden]
+    return [p for p in perms if not (user.role == "STAFF" and p in STAFF_FORBIDDEN)]
 
 
 @dataclass

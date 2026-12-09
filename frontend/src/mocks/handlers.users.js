@@ -25,7 +25,7 @@ export const userHandlers = {
       invitations = invitations.filter((i) => i.role !== 'FRANCHISE_OWNER' && i.branchIds.every((id) => o.branchIds.includes(id)))
       branches = branches.filter((b) => o.branchIds.includes(b.id))
     }
-    users = users.map((u) => ({ ...safeUser(u), permissions: u.role === 'MANAGER' ? u.permissions ?? MANAGER_DEFAULT : u.role === 'FRANCHISE_OWNER' ? u.permissions ?? FRANCHISE_OWNER_DEFAULT : undefined }))
+    users = users.map((u) => ({ ...safeUser(u), permissions: u.role === 'MANAGER' ? u.permissions ?? MANAGER_DEFAULT : u.role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : undefined }))
     const invites = invitations.map(pendingRow)
     return { users: [...users, ...invites], branches: branches.map((b) => ({ id: b.id, name: b.name })) }
   },
@@ -40,7 +40,7 @@ export const userHandlers = {
     if (!p.branchIds?.length || p.branchIds.some((id) => !valid.includes(id))) throw fail(400, 'Select at least one of your branches.')
     if (o.role === 'FRANCHISE_OWNER' && p.branchIds.some((id) => !o.branchIds.includes(id))) throw fail(403, 'You can invite users only to your franchise outlets.')
     const role = p.role ?? 'MANAGER'
-    const permissions = (p.permissions ?? (role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : MANAGER_DEFAULT)).filter((permission) => role !== 'FRANCHISE_OWNER' || permission !== 'finance.confidential')
+    const permissions = role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : p.permissions ?? MANAGER_DEFAULT
     const inv = { id: uid('inv'), token: token(), businessId: o.businessId, invitedBy: o.id, name: p.name.trim(), email, phone: p.phone ?? '', role, branchIds: p.branchIds, permissions, status: 'Pending', createdAt: new Date().toISOString() }
     db.invitations.push(inv); saveDb(db)
     return pendingRow(inv)
@@ -65,7 +65,7 @@ export const userHandlers = {
     if (p.phone !== undefined) target.phone = p.phone
     if (p.monthlySalary !== undefined) target.monthlySalary = Number(p.monthlySalary)
     if (p.payrollAmount !== undefined) target.payrollAmount = Number(p.payrollAmount)
-    if (p.permissions) target.permissions = o.role === 'FRANCHISE_OWNER' ? p.permissions.filter((permission) => permission !== 'finance.confidential') : p.permissions
+    if (p.permissions) target.permissions = target.role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : o.role === 'FRANCHISE_OWNER' ? p.permissions.filter((permission) => permission !== 'finance.confidential') : p.permissions
     if (p.status && !inv) target.status = p.status
     if (!inv && target.role === 'MANAGER') syncBranchManagers(db, target.id, o.businessId, target.status === 'Active' ? target.branchIds : [])
     saveDb(db)

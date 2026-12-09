@@ -41,8 +41,9 @@ def branch_min(b: Branch) -> dict:
 
 
 def invite_row(i: Invitation) -> dict:
+    permissions = default_permissions(i.role) if i.role == "FRANCHISE_OWNER" else i.permissions or default_permissions(i.role)
     return {"id": str(i.id), "name": i.name, "email": i.email, "phone": i.phone, "role": i.role,
             "monthlySalary": 50000 if i.role == "FRANCHISE_OWNER" else 39000 if i.role == "MANAGER" else 24000,
             "payrollAmount": 50000 if i.role == "FRANCHISE_OWNER" else 39000 if i.role == "MANAGER" else 24000,
-            "branchIds": i.branch_ids, "permissions": i.permissions or default_permissions(i.role), "status": "Invited",
+            "branchIds": i.branch_ids, "permissions": permissions, "status": "Invited",
             "lastLogin": None, "inviteToken": i.token}

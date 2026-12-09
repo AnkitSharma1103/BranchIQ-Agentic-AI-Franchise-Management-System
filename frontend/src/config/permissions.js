@@ -20,5 +20,6 @@ export const STAFF_FORBIDDEN = ['sales.view', 'employees.view', 'analytics.view'
 
 export function hasPermission(user, perm) {
   if (!perm || user?.role === 'OWNER') return true
+  if (user?.role === 'FRANCHISE_OWNER') return FRANCHISE_OWNER_DEFAULT.includes(perm)
   return (user?.permissions ?? (user?.role === 'STAFF' ? STAFF_DEFAULT : user?.role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : MANAGER_DEFAULT)).includes(perm)
 }

@@ -144,10 +144,10 @@ function ManagerForm({ mode, user, branches, allowFranchiseOwner, onClose, onSub
           <div className="flex flex-wrap gap-2">{branches.map((b) => { const on = branchIds.includes(b.id); return <label key={b.id} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm ${on ? 'border-primary bg-primary/5 text-primary' : 'border-line'}`}><input type="checkbox" className="accent-primary" checked={on} onChange={() => { toggle(branchIds, setBranchIds, b.id); setBranchErr('') }} />{b.name}</label> })}</div>
           {branchErr && <p className="field-error" role="alert">{branchErr}</p>}
         </fieldset>
-        <fieldset><legend className="label flex items-center gap-1.5"><ShieldCheck size={15} className="text-primary" />Permissions</legend>
+        {role === 'FRANCHISE_OWNER' ? <p className="rounded-xl bg-canvas px-3.5 py-3 text-sm text-muted">Franchise owners have the full operational permission set for their owned outlets. Outlet assignments control their scope; confidential finance remains restricted.</p> : <fieldset><legend className="label flex items-center gap-1.5"><ShieldCheck size={15} className="text-primary" />Permissions</legend>
           <div className="grid gap-2 sm:grid-cols-2">{grantable.map((p) => <label key={p.key} className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-primary" checked={perms.includes(p.key)} onChange={() => toggle(perms, setPerms, p.key)} />{p.label}</label>)}</div>
           <p className="mt-2 text-xs text-muted">Team members can’t invite or promote users, change owner settings, or see unassigned branches. ‘Confidential finance’ is off by default.</p>
-        </fieldset>
+        </fieldset>}
         {serverErr && <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{serverErr}</p>}
       </form>
     </Modal>

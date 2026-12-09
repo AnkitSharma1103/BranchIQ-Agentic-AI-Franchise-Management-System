@@ -12,7 +12,7 @@ export function requireUser(db) {
   const user = s && db.users.find((u) => u.id === s.user.id)
   if (!user) throw fail(401, 'Your session has expired. Log in again.')
   if (user.status === 'Suspended') throw fail(403, 'This account is suspended.')
-  let permissions = user.role === 'MANAGER' ? user.permissions ?? MANAGER_DEFAULT : user.role === 'FRANCHISE_OWNER' ? (user.permissions ?? FRANCHISE_OWNER_DEFAULT).filter((p) => p !== 'finance.confidential') : undefined
+  let permissions = user.role === 'MANAGER' ? user.permissions ?? MANAGER_DEFAULT : user.role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : undefined
   return { ...user, permissions }
 }
 export function requireOwner(db) {
