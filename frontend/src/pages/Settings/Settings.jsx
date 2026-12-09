@@ -15,7 +15,7 @@ import { PERMISSIONS } from '../../config/permissions'
 const FIELDS = [['name', 'Business name'], ['category', 'Category'], ['phone', 'Phone'], ['email', 'Business email'], ['website', 'Website'], ['address', 'Address'], ['city', 'City'], ['state', 'State'], ['country', 'Country']]
 
 export default function Settings() {
-  const { business, user, branches, isOwner, can } = useBusiness()
+  const { business, user, branches, isOwner, canManageOutlets, can } = useBusiness()
   const updateBusiness = useAuthStore((s) => s.updateBusiness)
   const { data, loading, error, reload } = useAsync(extraService.business)
   const ai = useAsync(() => (can('ai.use') ? agentService.list() : Promise.resolve([])), [])
@@ -57,13 +57,13 @@ export default function Settings() {
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted">Name</dt><dd className="font-medium">{user.name}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Email</dt><dd className="truncate font-medium">{user.email}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted">Role</dt><dd className="font-medium capitalize">{user.role.toLowerCase()}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted">Role</dt><dd className="font-medium">{{ OWNER: 'Owner', FRANCHISE_OWNER: 'Franchise Owner', MANAGER: 'Manager', STAFF: 'Staff' }[user.role]}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Branches</dt><dd className="text-right font-medium">{isOwner ? 'All branches' : branches.map((b) => b.name).join(', ') || '—'}</dd></div>
             </dl>
             {!isOwner && <div className="mt-4"><p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted"><ShieldCheck size={14} />What you can access</p><div className="flex flex-wrap gap-1.5">{mine.map((p) => <span key={p.key} className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary">{p.label}</span>)}</div></div>}
           </section>
 
-          {isOwner && <section className="card p-5" aria-label="Team"><h3 className="flex items-center gap-2 font-semibold"><Users size={18} className="text-primary" />Team &amp; access</h3>
+          {canManageOutlets && <section className="card p-5" aria-label="Team"><h3 className="flex items-center gap-2 font-semibold"><Users size={18} className="text-primary" />Team &amp; access</h3>
             <p className="mt-2 text-sm text-muted">Invite managers and staff, assign branches and choose what each person can see.</p>
             <Link to="/settings/users" className="btn-outline mt-3 inline-flex">Manage team</Link></section>}
 

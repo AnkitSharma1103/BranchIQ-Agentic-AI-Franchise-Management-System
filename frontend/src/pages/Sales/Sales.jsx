@@ -18,9 +18,9 @@ const axis = { fontSize: 12, fill: '#64748B' }
 const EMPTY = { q: '', branchId: '', status: '', payment: '', from: '', to: '' }
 
 export default function Sales() {
-  const { isOwner, business } = useBusiness()
+  const { canManageOutlets, business } = useBusiness()
   const { data, loading, error, reload } = useAsync(salesService.list)
-  const custs = useAsync(() => (isOwner ? customerService.list() : Promise.resolve([])), [isOwner])
+  const custs = useAsync(() => (canManageOutlets ? customerService.list() : Promise.resolve([])), [canManageOutlets])
   const branches = useBranchOptions()
   const { run, busy } = useAction(reload)
   const [f, setF] = useState(EMPTY)
@@ -54,7 +54,7 @@ export default function Sales() {
     { key: 'customerName', label: 'Customer', sortable: true }, { key: 'branchName', label: 'Branch', sortable: true }, { key: 'item', label: 'Service / product', sortable: true },
     { key: 'amount', label: 'Amount', sortable: true, render: (s) => <span className="font-medium">{inr(s.amount)}</span> }, { key: 'payment', label: 'Payment', sortable: true },
     { key: 'date', label: 'Date', sortable: true, render: (s) => fmtDate(s.date) }, { key: 'status', label: 'Status', sortable: true, render: (s) => <StatusBadge status={s.status} /> },
-    ...(isOwner ? [{ key: 'a', label: '', render: (s) => s.status === 'Completed' && <IconBtn icon={Undo2} label={`Refund ${s.txn}`} onClick={() => setRefund(s)} /> }] : []),
+    ...(canManageOutlets ? [{ key: 'a', label: '', render: (s) => s.status === 'Completed' && <IconBtn icon={Undo2} label={`Refund ${s.txn}`} onClick={() => setRefund(s)} /> }] : []),
   ]
   const csvCols = [['txn', 'Transaction ID'], ['customerName', 'Customer'], ['branchName', 'Branch'], ['item', 'Service/Product'], ['amount', 'Amount (INR)'], ['payment', 'Payment Method'], ['date', 'Date', (s) => s.date.slice(0, 10)], ['status', 'Status']].map(([key, label, csv]) => ({ key, label, csv }))
   const multi = (branches.data?.length ?? 0) > 1
@@ -63,7 +63,7 @@ export default function Sales() {
     <div className="mx-auto max-w-[1400px] space-y-6">
       <PageHeader title="Sales" text="Revenue, transactions and payment activity.">
         <button className="btn-outline" disabled={!filtered.length} onClick={() => exportCsv('sales.csv', csvCols, filtered)}><Download size={16} />Export CSV</button>
-        {isOwner && <button className="btn-primary" disabled={!branches.data} onClick={() => setAdding(true)}><Plus size={16} />Add sale</button>}
+        {canManageOutlets && <button className="btn-primary" disabled={!branches.data} onClick={() => setAdding(true)}><Plus size={16} />Add sale</button>}
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={IndianRupee} label="Revenue" value={inr(revenue)} /><KpiCard icon={ShoppingBag} label="Completed sales" value={num(done.length)} tone="success" />

@@ -19,7 +19,9 @@ const schema = z.object({
 })
 const DEMOS = [
   { role: 'Owner', email: 'owner@demo.com' },
+  { role: 'Franchise Owner', email: 'franchise@demo.com' },
   { role: 'Manager', email: 'manager@demo.com' },
+  { role: 'Staff', email: 'staff@demo.com' },
 ]
 
 export default function Login() {
@@ -69,7 +71,7 @@ export default function Login() {
       <div className="mt-6 rounded-2xl border border-dashed border-line p-4">
         <p className="text-sm font-semibold">Demo accounts</p>
         <p className="mt-1 text-xs text-muted">Business ID FAI-DEMO01 · password Demo@123</p>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {DEMOS.map((d) => <button key={d.role} type="button" onClick={() => fillDemo(d.email)} className="btn-outline flex-1 !py-2">Use {d.role}</button>)}
         </div>
       </div>

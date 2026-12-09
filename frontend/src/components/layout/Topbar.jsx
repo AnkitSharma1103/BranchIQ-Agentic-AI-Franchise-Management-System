@@ -25,7 +25,7 @@ export function usePageMeta() {
 }
 
 export default function Topbar({ onMenu }) {
-  const { user, business, role, isOwner } = useBusiness()
+  const { user, business, role, isOwner, canManageOutlets } = useBusiness()
   const logout = useAuthStore((s) => s.logout)
   const nav = useNavigate()
   const items = useNavItems()
@@ -34,7 +34,7 @@ export default function Topbar({ onMenu }) {
   const userRef = useRef(null), searchRef = useRef(null)
   useOutside(userRef, () => setMenu(false)); useOutside(searchRef, () => setFocus(false))
 
-  const pool = [...items, ...(isOwner ? [{ key: 'team', label: 'Team & managers', to: '/settings/users', icon: Settings }] : [])]
+  const pool = [...items, ...(canManageOutlets ? [{ key: 'team', label: 'Team & managers', to: '/settings/users', icon: Settings }] : [])]
   const results = q.trim() ? pool.filter((n) => n.label.toLowerCase().includes(q.trim().toLowerCase())) : []
   const go = (to) => { nav(to); setQ(''); setFocus(false) }
 
@@ -66,12 +66,12 @@ export default function Topbar({ onMenu }) {
         <div ref={userRef} className="relative">
           <button onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2.5 rounded-xl p-1 pr-2 hover:bg-canvas">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{initials(user.name)}</span>
-            <span className="hidden text-left sm:block"><span className="block text-sm font-semibold leading-tight">{user.name}</span><span className="block text-xs capitalize text-muted">{role.toLowerCase()}</span></span>
+            <span className="hidden text-left sm:block"><span className="block text-sm font-semibold leading-tight">{user.name}</span><span className="block text-xs text-muted">{{ OWNER: 'Owner', FRANCHISE_OWNER: 'Franchise Owner', MANAGER: 'Manager', STAFF: 'Staff' }[role]}</span></span>
             <ChevronDown size={15} className="text-muted" />
           </button>
           {menu && (
             <div role="menu" className="absolute right-0 top-full mt-2 w-60 rounded-xl border border-line bg-white p-1.5 shadow-card">
-              <div className="border-b border-line px-3 py-2.5"><p className="truncate text-sm font-semibold">{user.email}</p><p className="mt-0.5 text-xs text-muted">{business.name} · {business.businessId}</p><span className="mt-1.5 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{role === 'OWNER' ? 'Owner' : 'Manager'}</span></div>
+              <div className="border-b border-line px-3 py-2.5"><p className="truncate text-sm font-semibold">{user.email}</p><p className="mt-0.5 text-xs text-muted">{business.name} · {business.businessId}</p><span className="mt-1.5 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{{ OWNER: 'Owner', FRANCHISE_OWNER: 'Franchise Owner', MANAGER: 'Manager', STAFF: 'Staff' }[role]}</span></div>
               <Link role="menuitem" to="/settings" onClick={() => setMenu(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-canvas"><Settings size={16} />Settings</Link>
               <button role="menuitem" onClick={() => { logout(); nav('/login', { replace: true }) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger hover:bg-canvas"><LogOut size={16} />Log out</button>
             </div>

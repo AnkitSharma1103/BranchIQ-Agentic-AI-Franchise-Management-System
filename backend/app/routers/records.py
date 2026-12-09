@@ -161,7 +161,7 @@ def ser(ctx: Ctx, coll, rows):
     if coll == "customers":  # lifetime spend is confidential: hidden unless the user holds finance.confidential
         return ser_customers(ctx.db, ctx.business_id, rows, mask=not ctx.can("finance.confidential"))
     out = SER[coll](ctx.db, ctx.business_id, rows)
-    if coll == "employees" and not ctx.can("finance.confidential"):
+    if coll == "employees" and not (ctx.can("finance.confidential") or ctx.is_franchise_owner):
         for row in out:
             row.pop("monthlySalary", None)
             row.pop("payrollAmount", None)
@@ -174,8 +174,8 @@ def scoped(ctx: Ctx, coll):
 
 
 def open_(ctx: Ctx, coll, write=False):
-    if write and coll in OWNER_WRITE:
-        ctx.need_owner(f"Only the owner can change {coll}.")
+    if write and coll in OWNER_WRITE and not ctx.can_manage_outlets:
+        raise HTTPException(403, f"Only an owner can change {coll}.")
     ctx.need(READ[coll])
 
 

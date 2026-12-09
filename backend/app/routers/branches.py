@@ -16,8 +16,12 @@ router = APIRouter()
 
 def _row(db, b: Branch, m: dict) -> dict:
     mgr = db.get(User, b.manager_id) if b.manager_id else None
+    owners = db.scalars(select(User.name).join(UserBranch, UserBranch.user_id == User.id).where(
+        User.business_id == b.business_id, User.role == "FRANCHISE_OWNER", UserBranch.branch_id == b.id
+    )).all()
     return {"id": str(b.id), "businessId": str(b.business_id), "name": b.name, "city": b.city, "address": b.address or "", "phone": b.phone or "",
             "managerId": str(b.manager_id) if b.manager_id else None, "status": b.status, "manager": mgr.name if mgr else None,
+            "franchiseOwner": ", ".join(owners) or None,
             "revenue": m["revenue"], "customers": m["customers"], "appointments": m["appointments"], "employees": m["employees"], "growth": m["growth"]}
 
 
@@ -69,7 +73,7 @@ def detail(bid: str, ctx: Ctx = Depends(current)):
     appts.sort(key=lambda a: (a.date, a.time))
     return {"branch": _row(db, b, m), "series": [{"month": month_label(o), "revenue": round(rev[o], 2)} for o in offs],
             "serviceMix": sorted([{"name": k, "pct": round(v / tot * 100)} for k, v in mix.items()], key=lambda x: -x["pct"]),
-            "sales": records.ser_sales(db, ctx.business_id, sales[:12]), "employees": records.ser_employees(db, ctx.business_id, q(Employee).all()),
+            "sales": records.ser_sales(db, ctx.business_id, sales[:12]), "employees": records.ser(ctx, "employees", q(Employee).all()),
             "customers": custs[:12], "appointments": records.ser_appointments(db, ctx.business_id, appts[:12]),
             "inventory": records.ser_inventory(db, ctx.business_id, q(InventoryItem).all())}
 
@@ -119,11 +123,9 @@ def create(body: BranchIn, ctx: Ctx = Depends(current)):
 
 @router.patch("/branches/{bid}")
 def update(bid: str, body: BranchIn, ctx: Ctx = Depends(current)):
-    ctx.need_owner("Only the owner can manage branches.")
+    ctx.need_outlet_owner("Only an owner can manage branches.")
     db = ctx.db
-    b = db.scalar(select(Branch).where(Branch.id == as_uuid(bid), Branch.business_id == ctx.business_id))
-    if not b:
-        raise HTTPException(404, "Branch not found.")
+    b = _get(ctx, bid)
     data = body.model_dump(exclude_unset=True)
     if data.get("name") and db.scalar(select(Branch.id).where(Branch.business_id == ctx.business_id, Branch.id != b.id, Branch.name.ilike(data["name"].strip()))):
         raise HTTPException(409, "A branch with this name already exists.")

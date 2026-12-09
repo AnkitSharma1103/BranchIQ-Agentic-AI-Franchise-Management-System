@@ -12,7 +12,7 @@ export const dashboardHandlers = {
   'GET /dashboard/manager': async (_b, { query } = {}) => {
     await wait(400)
     const db = loadDb(), u = requireUser(db)
-    if (u.role !== 'MANAGER') throw fail(403, 'This dashboard is for managers.')
+    if (!['MANAGER', 'FRANCHISE_OWNER'].includes(u.role)) throw fail(403, 'This dashboard is for managers and franchise owners.')
     if (query?.branchId && !u.branchIds.includes(query.branchId)) throw fail(403, 'You are not assigned to this branch.')
     return managerDashboard(db, u, { branchId: query?.branchId })
   },

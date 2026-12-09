@@ -26,6 +26,14 @@ MANAGERS = [("Aman Verma", "manager@demo.com", "Modinagar"), ("Rahul Singh", "ra
 def seed(db, reset=False):
     biz = db.scalar(select(Business).where(Business.business_id == CODE))
     if biz and not reset:
+        if not db.scalar(select(User.id).where(User.business_id == biz.id, User.email == "franchise@demo.com")):
+            franchise_owner = User(business_id=biz.id, name="Kabir Mehta", email="franchise@demo.com", phone="+91 98111 22255",
+                                   password_hash=hash_password(PASSWORD), role="FRANCHISE_OWNER", monthly_salary=50000, payroll_amount=50000)
+            db.add(franchise_owner)
+            db.flush()
+            for outlet in db.scalars(select(Branch).where(Branch.business_id == biz.id, Branch.name.in_(["Meerut", "Hapur"]))):
+                db.add(UserBranch(user_id=franchise_owner.id, branch_id=outlet.id))
+            db.commit()
         print("Demo business already exists (use --reset to rebuild).")
         return
     if biz:
@@ -51,6 +59,12 @@ def seed(db, reset=False):
         db.flush()
         db.add(UserBranch(user_id=m.id, branch_id=branches[br].id))
         branches[br].manager_id = m.id
+    franchise_owner = User(business_id=biz.id, name="Kabir Mehta", email="franchise@demo.com", phone="+91 98111 22255",
+                           password_hash=pw, role="FRANCHISE_OWNER", monthly_salary=50000, payroll_amount=50000)
+    db.add(franchise_owner)
+    db.flush()
+    for outlet in ("Meerut", "Hapur"):
+        db.add(UserBranch(user_id=franchise_owner.id, branch_id=branches[outlet].id))
     st = User(business_id=biz.id, name="Sana Qureshi", email="staff@demo.com", phone="+91 98111 22244", password_hash=pw, role="STAFF", monthly_salary=24000, payroll_amount=24000)
     db.add(st)
     db.flush()

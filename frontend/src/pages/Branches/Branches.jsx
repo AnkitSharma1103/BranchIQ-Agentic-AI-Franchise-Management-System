@@ -15,9 +15,9 @@ import { exportCsv } from '../../utils/csv'
 import { inr, num } from '../../utils/format'
 
 export default function Branches() {
-  const { isOwner } = useBusiness()
+  const { isOwner, canManageOutlets } = useBusiness()
   const { data, loading, error, reload } = useAsync(branchService.list)
-  const team = useAsync(() => (isOwner ? userService.list() : Promise.resolve(null)), [isOwner])
+  const team = useAsync(() => (canManageOutlets ? userService.list() : Promise.resolve(null)), [canManageOutlets])
   const { run, busy } = useAction(async () => { await reload(); useAuthStore.getState().syncBranches() })
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [view, setView] = useState('table')
   const [form, setForm] = useState(null), [del, setDel] = useState(null)
@@ -37,17 +37,17 @@ export default function Branches() {
   const avg = rows.length ? rows.reduce((t, b) => t + b.revenue, 0) / rows.length : 0
   const cols = [
     { key: 'name', label: 'Branch', sortable: true, render: (b) => <Link to={`/branches/${b.id}`} className="font-semibold text-primary hover:underline">{b.name}</Link> },
-    { key: 'city', label: 'Location', sortable: true }, { key: 'manager', label: 'Manager', sortable: true, render: (b) => b.manager ?? <span className="text-muted">Unassigned</span> },
+    { key: 'city', label: 'Location', sortable: true }, { key: 'franchiseOwner', label: 'Franchise owner', sortable: true, render: (b) => b.franchiseOwner ?? <span className="text-muted">—</span> }, { key: 'manager', label: 'Manager', sortable: true, render: (b) => b.manager ?? <span className="text-muted">Unassigned</span> },
     { key: 'revenue', label: 'Revenue', sortable: true, render: (b) => <span className="font-medium">{inr(b.revenue)}</span> },
     { key: 'customers', label: 'Customers', sortable: true, render: (b) => num(b.customers) }, { key: 'appointments', label: 'Appointments', sortable: true, render: (b) => num(b.appointments) },
     { key: 'growth', label: 'Growth', sortable: true, render: (b) => <Delta value={b.growth} /> }, { key: 'status', label: 'Status', render: (b) => <StatusBadge status={b.status} /> },
-    { key: 'actions', label: 'Actions', render: (b) => <div className="flex"><Link to={`/branches/${b.id}`} aria-label={`View ${b.name}`} title="View" className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink"><Eye size={17} /></Link>{isOwner && <><IconBtn icon={Pencil} label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })} /><IconBtn icon={Trash2} danger label={`Delete ${b.name}`} onClick={() => setDel(b)} /></>}</div> },
+    { key: 'actions', label: 'Actions', render: (b) => <div className="flex"><Link to={`/branches/${b.id}`} aria-label={`View ${b.name}`} title="View" className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink"><Eye size={17} /></Link>{canManageOutlets && <IconBtn icon={Pencil} label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })} />}{isOwner && <IconBtn icon={Trash2} danger label={`Delete ${b.name}`} onClick={() => setDel(b)} />}</div> },
   ]
   const csvCols = [['name', 'Branch'], ['city', 'City'], ['manager', 'Manager'], ['revenue', 'Revenue (INR)'], ['customers', 'Customers'], ['appointments', 'Appointments'], ['growth', 'Growth %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title="Branches" text={isOwner ? 'Manage every location in your business.' : 'Branches you are assigned to.'}>
+      <PageHeader title="Branches" text={isOwner ? 'Manage every location in your business.' : canManageOutlets ? 'Manage the outlets in your franchise.' : 'Branches you are assigned to.'}>
         <button className="btn-outline" onClick={() => exportCsv('branches.csv', csvCols, filtered)} disabled={!filtered.length}><Download size={16} />Export CSV</button>
         {isOwner && <button className="btn-primary" onClick={() => setForm({})}><Plus size={16} />Add branch</button>}
       </PageHeader>
@@ -73,7 +73,7 @@ export default function Branches() {
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><UserRound size={14} />{b.manager ?? 'No manager'}</p>
               <p className="mt-4 text-2xl font-bold">{inr(b.revenue)}</p><Delta value={b.growth} />
               <div className="mt-4 flex justify-between border-t border-line pt-3 text-xs text-muted"><span>{num(b.customers)} customers</span><span>{num(b.appointments)} appointments</span></div>
-              <div className="mt-3 flex gap-2"><Link to={`/branches/${b.id}`} className="btn-outline flex-1 !py-2">View</Link>{isOwner && <><button className="btn-outline !px-3 !py-2" aria-label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })}><Pencil size={15} /></button><button className="btn-outline !px-3 !py-2 text-danger" aria-label={`Delete ${b.name}`} onClick={() => setDel(b)}><Trash2 size={15} /></button></>}</div>
+              <div className="mt-3 flex gap-2"><Link to={`/branches/${b.id}`} className="btn-outline flex-1 !py-2">View</Link>{canManageOutlets && <button className="btn-outline !px-3 !py-2" aria-label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })}><Pencil size={15} /></button>}{isOwner && <button className="btn-outline !px-3 !py-2 text-danger" aria-label={`Delete ${b.name}`} onClick={() => setDel(b)}><Trash2 size={15} /></button>}</div>
             </div>
           ))}
           {!filtered.length && <p className="col-span-full py-10 text-center text-sm text-muted">No branches match.</p>}

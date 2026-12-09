@@ -10,7 +10,8 @@ import { errorMessage } from '../../services/apiClient'
 import Modal from '../../components/common/Modal'
 import { Field, Input } from '../../components/common/Field'
 import { Skeleton, ErrorState, StatusBadge } from '../../components/common/ui'
-import { PERMISSIONS, MANAGER_DEFAULT, STAFF_DEFAULT, STAFF_FORBIDDEN } from '../../config/permissions'
+import { PERMISSIONS, MANAGER_DEFAULT, FRANCHISE_OWNER_DEFAULT, STAFF_DEFAULT, STAFF_FORBIDDEN } from '../../config/permissions'
+import { useBusiness } from '../../context/BusinessContext'
 import { initials, ago, inr } from '../../utils/format'
 
 const schema = z.object({
@@ -24,6 +25,7 @@ const GRANTABLE = PERMISSIONS.filter((p) => p.key !== 'users.invite')
 const linkFor = (t) => `${window.location.origin}/invite/${t}`
 
 export default function UsersPage() {
+  const { isOwner } = useBusiness()
   const { data, loading, error, reload } = useAsync(userService.list)
   const [form, setForm] = useState(null) // { mode: 'invite' | 'edit', user? }
   const [sent, setSent] = useState(null)
@@ -42,7 +44,7 @@ export default function UsersPage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h2 className="text-2xl font-bold tracking-tight">Team & managers</h2><p className="text-sm text-muted">Invite managers and choose which branches and tools they can use.</p></div>
+        <div><h2 className="text-2xl font-bold tracking-tight">Team & outlets</h2><p className="text-sm text-muted">{isOwner ? 'Invite franchise owners, managers, and staff; assign each person to their outlets.' : 'Manage managers and staff assigned to your franchise outlets.'}</p></div>
         <button onClick={() => setForm({ mode: 'invite' })} className="btn-primary" disabled={!data}><UserPlus size={16} />Add team member</button>
       </div>
 
@@ -56,7 +58,7 @@ export default function UsersPage() {
                 <tr key={u.id} className={`border-b border-line last:border-0 ${loading ? 'opacity-60' : ''}`}>
                   <td className="px-4 py-3.5"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{initials(u.name)}</span><span className="font-semibold">{u.name}</span></div></td>
                   <td className="px-4">{u.email}</td>
-                  <td className="px-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${owner ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>{u.role === 'OWNER' ? 'Owner' : u.role === 'STAFF' ? 'Staff' : 'Manager'}</span></td>
+                  <td className="px-4"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${owner ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>{{ OWNER: 'Owner', FRANCHISE_OWNER: 'Franchise Owner', MANAGER: 'Manager', STAFF: 'Staff' }[u.role]}</span></td>
                   <td className="px-4">{owner ? <span className="text-muted">All branches</span> : <div className="flex flex-wrap gap-1.5">{u.branchIds.map((id) => <span key={id} className="rounded-full border border-line px-2.5 py-0.5 text-xs">{branchName(id)}</span>)}</div>}</td>
                   <td className="px-4">{owner ? '—' : inr(u.monthlySalary ?? 0)}</td><td className="px-4">{owner ? '—' : inr(u.payrollAmount ?? 0)}</td>
                   <td className="px-4"><StatusBadge status={u.status} /></td>
@@ -80,7 +82,7 @@ export default function UsersPage() {
         )}
       </div>
 
-      {form && <ManagerForm key={form.user?.id ?? 'new'} mode={form.mode} user={form.user} branches={data.branches} onClose={() => setForm(null)}
+      {form && <ManagerForm key={form.user?.id ?? 'new'} mode={form.mode} user={form.user} branches={data.branches} allowFranchiseOwner={isOwner} onClose={() => setForm(null)}
         onSubmit={async (payload) => {
           try {
             if (form.mode === 'invite') { const inv = await userService.invite(payload); setForm(null); setSent(inv); reload() }
@@ -107,15 +109,16 @@ export default function UsersPage() {
 
 const IconBtn = ({ icon: I, label, onClick, danger }) => <button onClick={onClick} title={label} aria-label={label} className={`rounded-lg p-2 hover:bg-canvas ${danger ? 'text-danger' : 'text-muted hover:text-ink'}`}><I size={17} /></button>
 
-function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
+function ManagerForm({ mode, user, branches, allowFranchiseOwner, onClose, onSubmit }) {
   const edit = mode === 'edit'
   const [branchIds, setBranchIds] = useState(user?.branchIds ?? [])
   const [role, setRole] = useState(user?.role ?? 'MANAGER')
-  const [perms, setPerms] = useState(user?.permissions ?? MANAGER_DEFAULT.filter((p) => p !== 'users.invite'))
-  const grantable = role === 'STAFF' ? GRANTABLE.filter((p) => !STAFF_FORBIDDEN.includes(p.key)) : GRANTABLE
-  const pickRole = (r) => { setRole(r); setPerms(r === 'STAFF' ? STAFF_DEFAULT : MANAGER_DEFAULT) }
+  const [perms, setPerms] = useState(user?.permissions ?? (user?.role === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : MANAGER_DEFAULT.filter((p) => p !== 'users.invite')))
+  const grantable = GRANTABLE.filter((p) => !(role === 'STAFF' && STAFF_FORBIDDEN.includes(p.key)) && (allowFranchiseOwner && role !== 'FRANCHISE_OWNER' || p.key !== 'finance.confidential'))
+  const pickRole = (r) => { setRole(r); setPerms(r === 'STAFF' ? STAFF_DEFAULT : r === 'FRANCHISE_OWNER' ? FRANCHISE_OWNER_DEFAULT : MANAGER_DEFAULT) }
   const [branchErr, setBranchErr] = useState(''), [serverErr, setServerErr] = useState('')
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '', monthlySalary: user?.monthlySalary ?? 39000, payrollAmount: user?.payrollAmount ?? 39000 } })
+  const initialSalary = user?.monthlySalary ?? (role === 'FRANCHISE_OWNER' ? 50000 : role === 'MANAGER' ? 39000 : 24000)
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '', phone: user?.phone ?? '', monthlySalary: initialSalary, payrollAmount: user?.payrollAmount ?? initialSalary } })
   const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   const submit = handleSubmit(async (v) => {
@@ -125,7 +128,7 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
     if (err) setServerErr(err)
   }, () => { if (!branchIds.length) setBranchErr('Assign at least one branch') })
   return (
-    <Modal open onClose={onClose} title={edit ? `Edit ${role === 'STAFF' ? 'staff member' : 'manager'}` : 'Add team member'} size="max-w-xl"
+      <Modal open onClose={onClose} title={edit ? `Edit ${{ FRANCHISE_OWNER: 'franchise owner', STAFF: 'staff member', MANAGER: 'manager' }[role]}` : 'Add team member'} size="max-w-xl"
       footer={<><button type="button" className="btn-outline" onClick={onClose}>Cancel</button><button form="manager-form" disabled={isSubmitting} className="btn-primary">{isSubmitting ? <><Loader2 size={15} className="animate-spin" />Saving…</> : edit ? 'Save changes' : 'Send invitation'}</button></>}>
       <form id="manager-form" onSubmit={submit} noValidate className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -135,9 +138,9 @@ function ManagerForm({ mode, user, branches, onClose, onSubmit }) {
         <Field label="Email" error={errors.email?.message} hint={edit ? 'Email can’t be changed after the invitation.' : undefined}><Input type="email" disabled={edit} placeholder="manager@business.com" error={errors.email} {...register('email')} /></Field>
         {edit && user?.status !== 'Invited' && <div className="grid gap-4 sm:grid-cols-2"><Field label="Monthly salary (₹)" error={errors.monthlySalary?.message}><Input type="number" min="0" step="0.01" error={errors.monthlySalary} {...register('monthlySalary')} /></Field><Field label="Payroll amount (₹)" error={errors.payrollAmount?.message}><Input type="number" min="0" step="0.01" error={errors.payrollAmount} {...register('payrollAmount')} /></Field></div>}
         <fieldset><legend className="label">Role</legend>
-          <div className="flex gap-2">{[['MANAGER', 'Manager', 'Branch operations and reports'], ['STAFF', 'Staff', 'Day-to-day work only. No revenue, sales or staff data']].map(([v, l, d]) => <label key={v} className={`flex-1 rounded-xl border p-3 text-sm ${edit ? 'opacity-70' : 'cursor-pointer'} ${role === v ? 'border-primary bg-primary/5' : 'border-line'}`}><input type="radio" className="sr-only" name="role" value={v} checked={role === v} disabled={edit} onChange={() => pickRole(v)} /><span className="font-semibold">{l}</span><span className="block text-xs text-muted">{d}</span></label>)}</div>
+          <div className="flex flex-wrap gap-2">{[...(allowFranchiseOwner ? [['FRANCHISE_OWNER', 'Franchise Owner', 'Own outlets; manage outlet teams and operations']] : []), ['MANAGER', 'Manager', 'Manage assigned branch operations'], ['STAFF', 'Staff', 'Day-to-day work with limited access']].map(([v, l, d]) => <label key={v} className={`flex-1 rounded-xl border p-3 text-sm ${edit ? 'opacity-70' : 'cursor-pointer'} ${role === v ? 'border-primary bg-primary/5' : 'border-line'}`}><input type="radio" className="sr-only" name="role" value={v} checked={role === v} disabled={edit} onChange={() => pickRole(v)} /><span className="font-semibold">{l}</span><span className="block text-xs text-muted">{d}</span></label>)}</div>
         </fieldset>
-        <fieldset><legend className="label">Assigned branches</legend>
+        <fieldset><legend className="label">{role === 'FRANCHISE_OWNER' ? 'Owned outlets' : 'Assigned branches'}</legend>
           <div className="flex flex-wrap gap-2">{branches.map((b) => { const on = branchIds.includes(b.id); return <label key={b.id} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm ${on ? 'border-primary bg-primary/5 text-primary' : 'border-line'}`}><input type="checkbox" className="accent-primary" checked={on} onChange={() => { toggle(branchIds, setBranchIds, b.id); setBranchErr('') }} />{b.name}</label> })}</div>
           {branchErr && <p className="field-error" role="alert">{branchErr}</p>}
         </fieldset>

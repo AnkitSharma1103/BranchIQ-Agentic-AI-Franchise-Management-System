@@ -35,7 +35,7 @@ class Business(Base):
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("business_id", "email", name="uq_user_business_email"),
-                      CheckConstraint("role in ('OWNER','MANAGER','STAFF')", name="ck_user_role"))
+                      CheckConstraint("role in ('OWNER','FRANCHISE_OWNER','MANAGER','STAFF')", name="ck_user_role"))
     id: Mapped[uuid.UUID] = pk()
     business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(120))

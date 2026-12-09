@@ -17,7 +17,7 @@ const axis = { fontSize: 12, fill: '#64748B' }
 const STATUSES = ['Active', 'On leave', 'Inactive']
 
 export default function Employees() {
-  const { isOwner, cfg } = useBusiness()
+  const { canManageOutlets, cfg } = useBusiness()
   const { data, loading, error, reload } = useAsync(employeeService.list)
   const branches = useBranchOptions()
   const { run, busy } = useAction(reload)
@@ -43,19 +43,19 @@ export default function Employees() {
   ]
   const cols = [
     { key: 'name', label: 'Name', sortable: true, render: (e) => <span className="font-semibold">{e.name}</span> }, { key: 'empCode', label: 'Employee ID', sortable: true, render: (e) => <span className="font-mono text-xs">{e.empCode}</span> },
-    { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, ...(isOwner ? [{ key: 'monthlySalary', label: 'Monthly salary', sortable: true, render: (e) => inr(e.monthlySalary ?? 0) }, { key: 'payrollAmount', label: 'Payroll amount', sortable: true, render: (e) => inr(e.payrollAmount ?? 0) }] : []), { key: 'phone', label: 'Contact' },
+    { key: 'branchName', label: 'Branch', sortable: true }, { key: 'position', label: 'Position', sortable: true }, ...(canManageOutlets ? [{ key: 'monthlySalary', label: 'Monthly salary', sortable: true, render: (e) => inr(e.monthlySalary ?? 0) }, { key: 'payrollAmount', label: 'Payroll amount', sortable: true, render: (e) => inr(e.payrollAmount ?? 0) }] : []), { key: 'phone', label: 'Contact' },
     { key: 'joinedOn', label: 'Joined', sortable: true, render: (e) => fmtDate(e.joinedOn) },
     { key: 'performance', label: 'Performance', sortable: true, render: (e) => <div className="flex items-center gap-2"><div className="h-1.5 w-16 rounded-full bg-line"><div className="h-full rounded-full bg-primary" style={{ width: `${e.performance}%` }} /></div><span className="text-xs font-medium">{e.performance}%</span></div> },
     { key: 'status', label: 'Status', sortable: true, render: (e) => <StatusBadge status={e.status} /> },
-    { key: 'a', label: 'Actions', render: (e) => <div className="flex"><IconBtn icon={Eye} label={`View ${e.name}`} onClick={() => setProfile(e)} />{isOwner && <><IconBtn icon={Pencil} label={`Edit ${e.name}`} onClick={() => setForm({ edit: e })} /><IconBtn icon={Trash2} danger label={`Delete ${e.name}`} onClick={() => setDel(e)} /></>}</div> },
+    { key: 'a', label: 'Actions', render: (e) => <div className="flex"><IconBtn icon={Eye} label={`View ${e.name}`} onClick={() => setProfile(e)} />{canManageOutlets && <><IconBtn icon={Pencil} label={`Edit ${e.name}`} onClick={() => setForm({ edit: e })} /><IconBtn icon={Trash2} danger label={`Delete ${e.name}`} onClick={() => setDel(e)} /></>}</div> },
   ]
-  const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ...(isOwner ? [['monthlySalary', 'Monthly salary'], ['payrollAmount', 'Payroll amount']] : []), ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
+  const csvCols = [['empCode', 'Employee ID'], ['name', 'Name'], ['branchName', 'Branch'], ['position', 'Position'], ...(canManageOutlets ? [['monthlySalary', 'Monthly salary'], ['payrollAmount', 'Payroll amount']] : []), ['phone', 'Phone'], ['email', 'Email'], ['joinedOn', 'Joined'], ['performance', 'Performance %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title="Employees" text={isOwner ? `Your ${cfg.labels.staff.toLowerCase()} and team across branches.` : `${cfg.labels.staff} at your branches (view only).`}>
+      <PageHeader title="Employees" text={canManageOutlets ? `Your ${cfg.labels.staff.toLowerCase()} and team across your outlets.` : `${cfg.labels.staff} at your branches (view only).`}>
         <button className="btn-outline" disabled={!filtered.length} onClick={() => exportCsv('employees.csv', csvCols, filtered)}><Download size={16} />Export CSV</button>
-        {isOwner && <button className="btn-primary" disabled={!branches.data} onClick={() => setForm({})}><Plus size={16} />Add employee</button>}
+        {canManageOutlets && <button className="btn-primary" disabled={!branches.data} onClick={() => setForm({})}><Plus size={16} />Add employee</button>}
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={UserCog} label="Total employees" value={rows.length} /><KpiCard icon={UserCheck} label="Active employees" value={rows.filter((e) => e.status === 'Active').length} tone="success" />
@@ -84,7 +84,7 @@ export default function Employees() {
         <Modal open onClose={() => setProfile(null)} title={profile.name} footer={<button className="btn-outline" onClick={() => setProfile(null)}>Close</button>}>
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2"><StatusBadge status={profile.status} /><span className="text-muted">{profile.position} · {profile.branchName}</span></div>
-            <dl className="divide-y divide-line rounded-xl border border-line">{[['Employee ID', profile.empCode], ['Phone', profile.phone], ['Email', profile.email || '—'], ['Joined', fmtDate(profile.joinedOn)], ...(isOwner ? [['Monthly salary', inr(profile.monthlySalary ?? 0)], ['Payroll amount', inr(profile.payrollAmount ?? 0)]] : []), [`Completed ${cfg.labels.appointments.toLowerCase()}`, profile.completed], ['Upcoming', profile.upcoming]].map(([k, v]) => <div key={k} className="flex justify-between px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+            <dl className="divide-y divide-line rounded-xl border border-line">{[['Employee ID', profile.empCode], ['Phone', profile.phone], ['Email', profile.email || '—'], ['Joined', fmtDate(profile.joinedOn)], ...(canManageOutlets ? [['Monthly salary', inr(profile.monthlySalary ?? 0)], ['Payroll amount', inr(profile.payrollAmount ?? 0)]] : []), [`Completed ${cfg.labels.appointments.toLowerCase()}`, profile.completed], ['Upcoming', profile.upcoming]].map(([k, v]) => <div key={k} className="flex justify-between px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
             <div><div className="mb-1.5 flex justify-between"><span className="font-medium">Performance</span><span>{profile.performance}%</span></div><div className="h-2 rounded-full bg-line"><div className="h-full rounded-full bg-primary" style={{ width: `${profile.performance}%` }} /></div></div>
           </div>
         </Modal>)}

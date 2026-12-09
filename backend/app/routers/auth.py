@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import MANAGER_DEFAULT, STAFF_FORBIDDEN, Ctx, as_uuid, current, default_permissions
+from ..deps import STAFF_FORBIDDEN, Ctx, as_uuid, current, default_permissions
 from ..models import AuditLog, Branch, Business, Invitation, User, UserBranch
 from ..security import (clear_failures, hash_password, invite_token, make_token, new_business_code, record_failure,
                         throttled, verify_password)
@@ -151,7 +151,18 @@ def _sync_managers(db, business_id, user_id, branch_ids):
 def _clean_perms(role, perms):
     if perms is None:
         return None
-    return [p for p in perms if not (role == "STAFF" and p in STAFF_FORBIDDEN)]
+    forbidden = STAFF_FORBIDDEN | ({"finance.confidential"} if role == "FRANCHISE_OWNER" else set())
+    return [p for p in perms if p not in forbidden]
+
+
+def _scope_user(ctx: Ctx, user: User):
+    if ctx.is_owner:
+        return
+    if user.role in ("OWNER", "FRANCHISE_OWNER"):
+        raise HTTPException(403, "Franchise owners can manage only managers and staff in their outlets.")
+    assigned = set(dbid for dbid in ctx.db.scalars(select(UserBranch.branch_id).where(UserBranch.user_id == user.id)))
+    if not assigned or not assigned.issubset(ctx.branch_ids):
+        raise HTTPException(403, "This team member has access to outlets outside your franchise.")
 
 
 def _own_branch_ids(ctx: Ctx, raw):
@@ -166,12 +177,17 @@ def _own_branch_ids(ctx: Ctx, raw):
 
 @router.get("/users")
 def list_users(ctx: Ctx = Depends(current)):
-    ctx.need_owner()
+    ctx.need_outlet_owner()
     db = ctx.db
     code = db.scalar(select(Business.business_id).where(Business.id == ctx.business_id))
     users = db.scalars(select(User).where(User.business_id == ctx.business_id).order_by(User.created_at)).all()
     invites = db.scalars(select(Invitation).where(Invitation.business_id == ctx.business_id, Invitation.status == "Pending")).all()
     branches = db.scalars(select(Branch).where(Branch.business_id == ctx.business_id).order_by(Branch.name)).all()
+    if ctx.is_franchise_owner:
+        users = [u for u in users if u.role not in ("OWNER", "FRANCHISE_OWNER") and
+                 (assigned := set(db.scalars(select(UserBranch.branch_id).where(UserBranch.user_id == u.id))) and assigned.issubset(ctx.branch_ids))]
+        invites = [i for i in invites if i.role != "FRANCHISE_OWNER" and set(as_uuid(x) for x in i.branch_ids).issubset(ctx.branch_ids)]
+        branches = [b for b in branches if b.id in ctx.branch_ids]
     return {"users": [user_out(db, u, code) for u in users] + [invite_row(i) for i in invites],
             "branches": [{"id": str(b.id), "name": b.name} for b in branches]}
 
@@ -182,12 +198,14 @@ class InviteIn(BaseModel):
     phone: str | None = None
     branchIds: list[str]
     permissions: list[str] | None = None
-    role: Literal["MANAGER", "STAFF"] = "MANAGER"
+    role: Literal["FRANCHISE_OWNER", "MANAGER", "STAFF"] = "MANAGER"
 
 
 @router.post("/users/invite")
 def invite(body: InviteIn, ctx: Ctx = Depends(current)):
-    ctx.need_owner()
+    ctx.need_outlet_owner()
+    if ctx.is_franchise_owner and body.role == "FRANCHISE_OWNER":
+        raise HTTPException(403, "Only the business owner can invite another franchise owner.")
     db, email = ctx.db, body.email.lower()
     ids = _own_branch_ids(ctx, body.branchIds)
     taken = db.scalar(select(User.id).where(User.business_id == ctx.business_id, func.lower(User.email) == email)) or \
@@ -214,14 +232,16 @@ class UserPatch(BaseModel):
 
 @router.patch("/users/{uid}")
 def patch_user(uid: str, body: UserPatch, ctx: Ctx = Depends(current)):
-    ctx.need_owner()
+    ctx.need_outlet_owner()
     db, rid = ctx.db, as_uuid(uid)
     inv = db.scalar(select(Invitation).where(Invitation.id == rid, Invitation.business_id == ctx.business_id, Invitation.status == "Pending"))
     target = inv or db.scalar(select(User).where(User.id == rid, User.business_id == ctx.business_id))
     if not target:
         raise HTTPException(404, "User not found in your business.")
-    if not inv and target.role == "OWNER":
-        raise HTTPException(403, "The owner account cannot be changed here.")
+    if not inv:
+        _scope_user(ctx, target)
+    elif ctx.is_franchise_owner and (inv.role == "FRANCHISE_OWNER" or not set(as_uuid(x) for x in inv.branch_ids).issubset(ctx.branch_ids)):
+        raise HTTPException(403, "Franchise owners can manage invitations only for their outlets.")
     ids = _own_branch_ids(ctx, body.branchIds) if body.branchIds is not None else None
     if body.name:
         target.name = body.name.strip()
@@ -229,6 +249,8 @@ def patch_user(uid: str, body: UserPatch, ctx: Ctx = Depends(current)):
         target.phone = body.phone
     if body.permissions is not None:
         target.permissions = _clean_perms(target.role if not inv else inv.role, body.permissions)
+        if ctx.is_franchise_owner:
+            target.permissions = [p for p in target.permissions if p != "finance.confidential"]
     if inv:
         if ids is not None:
             inv.branch_ids = [str(i) for i in ids]
@@ -256,16 +278,19 @@ def patch_user(uid: str, body: UserPatch, ctx: Ctx = Depends(current)):
 
 @router.delete("/users/{uid}")
 def delete_user(uid: str, ctx: Ctx = Depends(current)):
-    ctx.need_owner()
+    ctx.need_outlet_owner()
     db, rid = ctx.db, as_uuid(uid)
     inv = db.scalar(select(Invitation).where(Invitation.id == rid, Invitation.business_id == ctx.business_id))
     if inv:
+        if ctx.is_franchise_owner and (inv.role == "FRANCHISE_OWNER" or not set(as_uuid(x) for x in inv.branch_ids).issubset(ctx.branch_ids)):
+            raise HTTPException(403, "Franchise owners can manage invitations only for their outlets.")
         inv.status = "Revoked"
         db.commit()
         return {"removed": True}
     u = db.scalar(select(User).where(User.id == rid, User.business_id == ctx.business_id))
     if not u:
         raise HTTPException(404, "User not found in your business.")
+    _scope_user(ctx, u)
     if u.role == "OWNER":
         raise HTTPException(403, "The owner cannot be removed.")
     for b in db.scalars(select(Branch).where(Branch.manager_id == u.id)):
@@ -300,7 +325,7 @@ class AcceptIn(BaseModel):
 def accept(token: str, body: AcceptIn, db: Session = Depends(get_db)):
     inv = _pending(db, token)
     biz = db.get(Business, inv.business_id)
-    salary = 39000 if inv.role == "MANAGER" else 24000
+    salary = 50000 if inv.role == "FRANCHISE_OWNER" else 39000 if inv.role == "MANAGER" else 24000
     user = User(business_id=inv.business_id, name=inv.name, email=inv.email, phone=inv.phone, password_hash=hash_password(body.password),
                 role=inv.role, permissions=inv.permissions, monthly_salary=salary, payroll_amount=salary)
     db.add(user)

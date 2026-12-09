@@ -14,18 +14,24 @@ PERMISSIONS = ["branches.view", "sales.view", "appointments.manage", "customers.
                "employees.view", "analytics.view", "ai.use", "reports.generate", "users.invite", "finance.confidential"]
 # finance.confidential = customer lifetime-spend rankings, revenue-at-risk and churn value. Owner grants it case by case.
 MANAGER_DEFAULT = [p for p in PERMISSIONS if p not in ("users.invite", "finance.confidential")]
+FRANCHISE_OWNER_DEFAULT = [p for p in PERMISSIONS if p != "finance.confidential"]
 STAFF_DEFAULT = ["appointments.manage", "customers.manage", "inventory.manage", "ai.use"]
 # Staff can never hold these, even if one is written into their record.
 STAFF_FORBIDDEN = {"sales.view", "employees.view", "analytics.view", "branches.view", "reports.generate", "users.invite", "finance.confidential"}
 
 
 def default_permissions(role: str) -> list:
-    return list(STAFF_DEFAULT if role == "STAFF" else MANAGER_DEFAULT)
+    if role == "STAFF":
+        return list(STAFF_DEFAULT)
+    if role == "FRANCHISE_OWNER":
+        return list(FRANCHISE_OWNER_DEFAULT)
+    return list(MANAGER_DEFAULT)
 
 
 def effective_permissions(user) -> list:
     perms = user.permissions if user.permissions is not None else default_permissions(user.role)
-    return [p for p in perms if not (user.role == "STAFF" and p in STAFF_FORBIDDEN)]
+    forbidden = STAFF_FORBIDDEN | ({"finance.confidential"} if user.role == "FRANCHISE_OWNER" else set())
+    return [p for p in perms if p not in forbidden]
 
 
 @dataclass
@@ -43,6 +49,14 @@ class Ctx:
     def is_owner(self) -> bool:
         return self.user.role == "OWNER"
 
+    @property
+    def is_franchise_owner(self) -> bool:
+        return self.user.role == "FRANCHISE_OWNER"
+
+    @property
+    def can_manage_outlets(self) -> bool:
+        return self.is_owner or self.is_franchise_owner
+
     def can(self, perm: str) -> bool:
         if self.is_owner:
             return True
@@ -54,6 +68,10 @@ class Ctx:
 
     def need_owner(self, msg="Only the business owner can do this."):
         if not self.is_owner:
+            raise HTTPException(403, msg)
+
+    def need_outlet_owner(self, msg="Only an owner can do this."):
+        if not self.can_manage_outlets:
             raise HTTPException(403, msg)
 
     def branch_ok(self, branch_id) -> bool:

@@ -43,8 +43,8 @@ export default function App() {
 
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<ProtectedRoute roles={['OWNER']}><OwnerDashboard /></ProtectedRoute>} />
-        <Route path="/manager-dashboard" element={<ProtectedRoute roles={['MANAGER']}><ManagerDashboard /></ProtectedRoute>} />
-        <Route path="/settings/users" element={<ProtectedRoute roles={['OWNER']}><UsersPage /></ProtectedRoute>} />
+        <Route path="/manager-dashboard" element={<ProtectedRoute roles={['MANAGER', 'FRANCHISE_OWNER']}><ManagerDashboard /></ProtectedRoute>} />
+        <Route path="/settings/users" element={<ProtectedRoute roles={['OWNER', 'FRANCHISE_OWNER']}><UsersPage /></ProtectedRoute>} />
         {NAV_ITEMS.filter((n) => BUILT[n.to]).map((n) => { const Page = BUILT[n.to]; return <Route key={n.key} path={n.to} element={<ProtectedRoute perm={n.perm}><Page /></ProtectedRoute>} /> })}
         <Route path="/ai-insights" element={<ProtectedRoute perm="ai.use"><SavedInsights /></ProtectedRoute>} />
         <Route path="/branches/:id" element={<ProtectedRoute perm="branches.view"><BranchDetail /></ProtectedRoute>} />

@@ -48,12 +48,14 @@ Log in at `/login`. Business ID `FAI-DEMO01`, password `Demo@123` for all.
 
 | Role | Email | Access |
 |---|---|---|
-| Owner | owner@demo.com | All branches, team management |
+| Owner | owner@demo.com | All branches, including franchise ownership and team management |
+| Franchise Owner | franchise@demo.com | Meerut and Hapur outlets; can manage outlet teams and operations |
 | Manager | manager@demo.com | Modinagar only |
 | Manager | rahul@demo.com | Meerut only |
 | Manager | priya@demo.com | Hapur only |
+| Staff | staff@demo.com | Modinagar day-to-day operations |
 
-The login page has one-click buttons for the owner and the first manager.
+The login page has one-click buttons for all four roles. The main owner has business-wide access. Franchise owners manage only the outlets assigned to them, including their outlet teams. Managers have operational access to assigned branches, and staff have limited day-to-day access.
 
 ## Try these flows
 1. **Register a business:** `/register`. Email verification code is `123456`. You get a unique Business ID (e.g. `FAI-7K2M9Q`), then log in with it.

@@ -14,6 +14,7 @@ const seed = () => ({
     { id: 'usr-mgr-demo', businessId: D, name: 'Aman Verma', email: 'manager@demo.com', phone: '+91 98111 22233', password: 'Demo@123', role: 'MANAGER', monthlySalary: 39000, payrollAmount: 39000, branchIds: ['br-modinagar'], status: 'Active', lastLogin: null },
     { id: 'usr-mgr-rahul', businessId: D, name: 'Rahul Singh', email: 'rahul@demo.com', phone: '+91 98222 33344', password: 'Demo@123', role: 'MANAGER', monthlySalary: 39000, payrollAmount: 39000, branchIds: ['br-meerut'], status: 'Active', lastLogin: null },
     { id: 'usr-mgr-priya', businessId: D, name: 'Priya Gupta', email: 'priya@demo.com', phone: '+91 98333 44455', password: 'Demo@123', role: 'MANAGER', monthlySalary: 39000, payrollAmount: 39000, branchIds: ['br-hapur'], status: 'Active', lastLogin: null },
+    { id: 'usr-franchise-demo', businessId: D, name: 'Kabir Mehta', email: 'franchise@demo.com', phone: '+91 98111 22255', password: 'Demo@123', role: 'FRANCHISE_OWNER', monthlySalary: 50000, payrollAmount: 50000, branchIds: ['br-meerut', 'br-hapur'], status: 'Active', lastLogin: null },
     { id: 'usr-staff-demo', businessId: D, name: 'Sana Qureshi', email: 'staff@demo.com', phone: '+91 98111 22244', password: 'Demo@123', role: 'STAFF', monthlySalary: 24000, payrollAmount: 24000, branchIds: ['br-modinagar'], status: 'Active', lastLogin: null },
   ],
   branches: [
@@ -30,7 +31,7 @@ function migrate(db) {
   const s = seed()
   db.invitations ??= []
   for (const k of ['users', 'branches']) for (const r of s[k]) if (!db[k].some((x) => x.id === r.id)) db[k].push(r)
-  for (const u of db.users) if (u.role === 'MANAGER' || u.role === 'STAFF') { u.monthlySalary ??= u.role === 'MANAGER' ? 39000 : 24000; u.payrollAmount ??= u.monthlySalary }
+  for (const u of db.users) if (u.role === 'MANAGER' || u.role === 'STAFF' || u.role === 'FRANCHISE_OWNER') { u.monthlySalary ??= u.role === 'FRANCHISE_OWNER' ? 50000 : u.role === 'MANAGER' ? 39000 : 24000; u.payrollAmount ??= u.monthlySalary }
   for (const e of db.employees ?? []) { e.monthlySalary ??= /supervisor|senior/i.test(e.position) ? 30000 : 24000; e.payrollAmount ??= e.monthlySalary }
   return db
 }

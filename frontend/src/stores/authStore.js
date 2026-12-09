@@ -43,4 +43,4 @@ export const useAuthStore = create((set) => ({
   },
 }))
 
-export const homeFor = (session) => ({ MANAGER: '/manager-dashboard', STAFF: '/appointments' }[session?.user.role] ?? '/dashboard')
+export const homeFor = (session) => ({ FRANCHISE_OWNER: '/manager-dashboard', MANAGER: '/manager-dashboard', STAFF: '/appointments' }[session?.user.role] ?? '/dashboard')

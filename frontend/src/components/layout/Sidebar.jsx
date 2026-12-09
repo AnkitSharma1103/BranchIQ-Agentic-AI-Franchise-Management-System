@@ -6,7 +6,7 @@ import { useBusiness } from '../../context/BusinessContext'
 
 export function useNavItems() {
   const { can, cfg, user } = useBusiness()
-  const home = user.role === 'MANAGER' ? '/manager-dashboard' : '/dashboard'
+  const home = ['MANAGER', 'FRANCHISE_OWNER'].includes(user.role) ? '/manager-dashboard' : '/dashboard'
   // Staff have no dashboard (it shows revenue); their home is Appointments.
   return NAV_ITEMS.filter((n) => can(n.perm) && !(user.role === 'STAFF' && n.key === 'dashboard')).map((n) => ({ ...n, to: n.to ?? home, label: n.typeLabel ? cfg.labels[n.typeLabel] : n.label }))
 }

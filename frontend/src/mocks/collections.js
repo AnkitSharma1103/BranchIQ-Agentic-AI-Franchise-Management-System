@@ -1,6 +1,6 @@
 import { loadDb, saveDb } from './db'
 import { ensureSeed, nextTxn, nextEmpCode } from './seed'
-import { wait, fail, requireUser } from './util'
+import { wait, fail, requireUser, requireOwner, requireOutletOwner } from './util'
 import { hasPermission } from '../config/permissions'
 import { uid } from '../utils/id'
 import { branchStats, revenueSeries, labels } from './dashboardData'
@@ -23,7 +23,7 @@ const byId = (a) => Object.fromEntries(a.map((x) => [x.id, x]))
 function open(coll, mode) {
   const db = loadDb(), u = requireUser(db), spec = SPEC[coll]
   const perm = mode === 'read' ? spec.read : spec.write
-  if (!(perm === 'owner' ? u.role === 'OWNER' : hasPermission(u, perm))) throw fail(403, 'You don’t have permission to do this.')
+  if (!(perm === 'owner' ? ['OWNER', 'FRANCHISE_OWNER'].includes(u.role) : hasPermission(u, perm))) throw fail(403, 'You don’t have permission to do this.')
   ensureSeed(db, u.businessId)
   return { db, u, spec }
 }
@@ -82,7 +82,7 @@ function crud(coll) {
       if (query?.branchId && !allowed(u, query.branchId)) throw fail(403, 'You are not assigned to this branch.')
       let rows = visible(db, u, coll); if (query?.branchId) rows = rows.filter((r) => r.branchId === query.branchId)
       const result = enrich[coll](db, rows).sort(sortNew[coll])
-      if (coll === 'employees' && !hasPermission(u, 'finance.confidential')) result.forEach(({ monthlySalary, payrollAmount, ...visibleRow }, i) => { result[i] = visibleRow })
+      if (coll === 'employees' && !hasPermission(u, 'finance.confidential') && u.role !== 'FRANCHISE_OWNER') result.forEach(({ monthlySalary, payrollAmount, ...visibleRow }, i) => { result[i] = visibleRow })
       return result
     },
     [`POST /${coll}`]: async (body) => {
@@ -132,8 +132,8 @@ function crud(coll) {
 
 // ---- branches ----
 const branchRow = (db, b) => {
-  const s = branchStats(b), m = db.users.find((x) => x.id === b.managerId)
-  return { ...b, address: b.address ?? '', phone: b.phone ?? '', manager: m?.name ?? null, revenue: s.revenue, customers: s.customers, appointments: s.appointments, employees: s.employees, growth: s.growth }
+  const s = branchStats(b), m = db.users.find((x) => x.id === b.managerId), franchiseOwners = db.users.filter((u) => u.role === 'FRANCHISE_OWNER' && u.businessId === b.businessId && u.branchIds.includes(b.id)).map((u) => u.name)
+  return { ...b, address: b.address ?? '', phone: b.phone ?? '', manager: m?.name ?? null, franchiseOwner: franchiseOwners.join(', ') || null, revenue: s.revenue, customers: s.customers, appointments: s.appointments, employees: s.employees, growth: s.growth }
 }
 function setManager(db, branch, managerId) {
   for (const u of db.users) if (u.role === 'MANAGER' && u.businessId === branch.businessId && u.branchIds.includes(branch.id) && u.id !== managerId) u.branchIds = u.branchIds.filter((x) => x !== branch.id)
@@ -145,7 +145,8 @@ function setManager(db, branch, managerId) {
     branch.managerId = m.id
   }
 }
-const ownerOnly = (db) => { const u = requireUser(db); if (u.role !== 'OWNER') throw fail(403, 'Only the owner can manage branches.'); return u }
+const ownerOnly = (db) => { const u = requireOwner(db); return u }
+const outletOwner = (db) => requireOutletOwner(db)
 
 const branchHandlers = {
   'GET /branches/options': async () => { const db = loadDb(), u = requireUser(db); return db.branches.filter((b) => b.businessId === u.businessId && allowed(u, b.id)).map((b) => ({ id: b.id, name: b.name, status: b.status })) },
@@ -167,10 +168,12 @@ const branchHandlers = {
     const custs = enrich.customers(db, inB('customers')).sort((x, y) => y.totalSpend - x.totalSpend)
     const svc = {}; for (const s of inB('sales')) if (s.status === 'Completed') svc[s.category] = (svc[s.category] ?? 0) + s.amount
     const total = Object.values(svc).reduce((t, v) => t + v, 0) || 1
+    const employeeRows = enrich.employees(db, inB('employees'))
+    if (u.role !== 'OWNER' && u.role !== 'FRANCHISE_OWNER' && !hasPermission(u, 'finance.confidential')) employeeRows.forEach(({ monthlySalary, payrollAmount, ...visibleRow }, i) => { employeeRows[i] = visibleRow })
     return {
       branch: branchRow(db, b), series: labels(6).map((month, i) => ({ month, revenue: revenueSeries(b, 6)[i] })),
       serviceMix: Object.entries(svc).map(([name, v]) => ({ name, pct: Math.round((v / total) * 100) })).sort((x, y) => y.pct - x.pct),
-      sales: enrich.sales(db, inB('sales')).sort(sortNew.sales).slice(0, 12), employees: enrich.employees(db, inB('employees')),
+      sales: enrich.sales(db, inB('sales')).sort(sortNew.sales).slice(0, 12), employees: employeeRows,
       customers: custs.slice(0, 12), appointments: enrich.appointments(db, inB('appointments').filter((a) => a.status === 'Scheduled' && a.date >= today())).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time)).slice(0, 12),
       inventory: enrich.inventory(db, inB('inventory')),
     }
@@ -186,7 +189,7 @@ const branchHandlers = {
   },
   'PATCH /branches/:id': async (p, { params }) => {
     await wait(400)
-    const db = loadDb(), u = ownerOnly(db), b = db.branches.find((x) => x.id === params.id && x.businessId === u.businessId)
+    const db = loadDb(), u = outletOwner(db), b = db.branches.find((x) => x.id === params.id && x.businessId === u.businessId && allowed(u, x.id))
     if (!b) throw fail(404, 'Branch not found.')
     if (p.name && db.branches.some((x) => x.businessId === u.businessId && x.id !== b.id && x.name.toLowerCase() === p.name.trim().toLowerCase())) throw fail(409, 'A branch with this name already exists.')
     for (const k of ['name', 'city', 'address', 'phone', 'status']) if (p[k] !== undefined) b[k] = typeof p[k] === 'string' ? p[k].trim() : p[k]

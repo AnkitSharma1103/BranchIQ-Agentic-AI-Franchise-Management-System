@@ -1,6 +1,7 @@
 """Who may use which agent and which data. One place to read, one place to change.
 
 OWNER   : every agent, every branch, all figures.
+FRANCHISE_OWNER: full operational access to assigned outlets; no business-wide confidential finance or franchise-owner management.
 MANAGER : only the agents their permissions allow, only their assigned branches. Customer lifetime-spend rankings,
           revenue-at-risk and churn value need the 'finance.confidential' permission (the owner grants it per person).
 STAFF   : Inventory and Demand agents only (stock counts and booking counts). No revenue, sales, customer spending,
