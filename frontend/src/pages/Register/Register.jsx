@@ -11,16 +11,21 @@ import { BUSINESS_TYPES, typeLabel } from '../../config/businessTypes'
 import { COUNTRIES, STATES } from '../../config/geo'
 import { registrationSchema, STEP_FIELDS } from '../../schemas/registration'
 import { passwordStrength } from '../../utils/password'
+import { authService } from '../../services/authService'
 import { businessService } from '../../services/businessService'
 import { errorMessage } from '../../services/apiClient'
 
 const STEPS = ['Business', 'Operations', 'Owner', 'Review']
-const DEMO_CODE = '123456'
+const emptyVerify = { sent: false, code: '', verified: false, error: '', token: '', email: '' }
+const normalizeEmail = (email) => email.trim().toLowerCase()
 
 export default function Register() {
   const nav = useNavigate()
   const [step, setStep] = useState(0)
-  const [verify, setVerify] = useState({ sent: false, code: '', verified: false, error: '' })
+  const [verify, setVerify] = useState(emptyVerify)
+  const [otpBusy, setOtpBusy] = useState(false)
+  const [resendAt, setResendAt] = useState(0)
+  const [clock, setClock] = useState(Date.now())
   const [submitError, setSubmitError] = useState('')
 
   const form = useForm({
@@ -44,32 +49,60 @@ export default function Register() {
     replace(n > cur.length ? [...cur, ...Array.from({ length: n - cur.length }, () => ({ name: '', city: '' }))] : cur.slice(0, n))
   }, [branchCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Changing the email invalidates a previous verification.
-  useEffect(() => { setVerify((v) => (v.verified || v.sent ? { sent: false, code: '', verified: false, error: '' } : v)) }, [ownerEmail])
+  useEffect(() => { setVerify(emptyVerify); setResendAt(0) }, [ownerEmail])
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const remaining = Math.max(0, Math.ceil((resendAt - clock) / 1000))
+  const emailVerified = verify.verified && !!verify.token && verify.email === normalizeEmail(ownerEmail)
 
   const next = async () => {
     if (!(await trigger(STEP_FIELDS[step]))) { toast.error('Fix the highlighted fields to continue.'); return }
-    if (step === 2 && !verify.verified) { setVerify((v) => ({ ...v, error: 'Verify your email to continue.' })); return }
+    if (step === 2 && !emailVerified) { setVerify((v) => ({ ...v, error: 'Verify your email to continue.' })); return }
     setStep((s) => s + 1); window.scrollTo({ top: 0 })
   }
   const back = () => { setStep((s) => s - 1); window.scrollTo({ top: 0 }) }
 
   const sendCode = async () => {
-    if (!(await trigger('ownerEmail'))) return
-    setVerify({ sent: true, code: '', verified: false, error: '' })
-    toast.success(`Verification code sent to ${getValues('ownerEmail')}`)
+    if (otpBusy || remaining || !(await trigger('ownerEmail'))) return
+    const email = normalizeEmail(getValues('ownerEmail'))
+    setOtpBusy(true)
+    setVerify((v) => ({ ...v, error: '' }))
+    try {
+      const res = await authService.sendRegistrationOtp({ email })
+      if (!res.sent) throw new Error('OTP was not sent')
+      if (normalizeEmail(getValues('ownerEmail')) !== email) return
+      setVerify({ ...emptyVerify, sent: true, email })
+      setClock(Date.now())
+      setResendAt(Date.now() + (res.resendAfter ?? 60) * 1000)
+      toast.success(`Verification code sent to ${email}`)
+    } catch (e) { setVerify((v) => ({ ...v, error: errorMessage(e) })) }
+    finally { setOtpBusy(false) }
   }
-  const checkCode = () => {
-    if (verify.code === DEMO_CODE) { setVerify((v) => ({ ...v, verified: true, error: '' })); toast.success('Email verified') }
-    else setVerify((v) => ({ ...v, error: 'That code is incorrect. Try again.' }))
+  const checkCode = async () => {
+    if (otpBusy || !/^\d{6}$/.test(verify.code)) return
+    const email = normalizeEmail(getValues('ownerEmail'))
+    if (email !== verify.email) return
+    setOtpBusy(true)
+    try {
+      const res = await authService.verifyRegistrationOtp({ email, otp: verify.code })
+      if (!res.verified || !res.token) throw new Error('Verification failed')
+      if (normalizeEmail(getValues('ownerEmail')) !== email) return
+      setVerify((v) => ({ ...v, verified: true, token: res.token, error: '' }))
+      toast.success('Email verified')
+    } catch (e) { setVerify((v) => ({ ...v, error: errorMessage(e) })) }
+    finally { setOtpBusy(false) }
   }
 
   const onSubmit = async (v) => {
     setSubmitError('')
+    if (step !== 3 || !emailVerified || verify.email !== normalizeEmail(v.ownerEmail)) { setStep(2); setVerify((old) => ({ ...old, error: 'Verify your email to continue.' })); return }
     try {
       const res = await businessService.register({
         business: { name: v.businessName, type: v.businessType, category: v.category, email: v.businessEmail, phone: v.businessPhone, website: v.website, country: v.country, state: v.state, city: v.city, address: v.address, description: v.description },
         operations: { branchCount: v.branchCount, employeeCount: v.employeeCount, monthlyCustomers: v.monthlyCustomers, monthlyTransactions: v.monthlyTransactions, hours: `${v.openTime}-${v.closeTime}`, openingDate: v.openingDate, offerings: v.offerings, branches: v.branches },
+        verificationToken: verify.token,
         owner: { fullName: v.ownerName, email: v.ownerEmail, phone: v.ownerPhone, password: v.password },
       })
       sessionStorage.setItem('fai_last_registration', JSON.stringify(res))
@@ -180,20 +213,21 @@ export default function Register() {
                 </div>
                 <Field label="Owner email" error={e('ownerEmail')}>
                   <div className="flex gap-2">
-                    <Input type="email" placeholder="owner@business.com" autoComplete="email" error={errors.ownerEmail} {...register('ownerEmail')} />
-                    <button type="button" onClick={sendCode} disabled={verify.verified} className="btn-outline shrink-0">{verify.verified ? <><Check size={15} />Verified</> : verify.sent ? 'Resend' : 'Verify'}</button>
+                    <Input type="email" placeholder="owner@business.com" autoComplete="email" readOnly={otpBusy} error={errors.ownerEmail} {...register('ownerEmail')} />
+                    <button type="button" onClick={sendCode} disabled={otpBusy || remaining > 0 || emailVerified} className="btn-outline shrink-0">{emailVerified ? <><Check size={15} />Verified</> : otpBusy ? 'Please wait…' : remaining ? `Resend (${remaining}s)` : verify.sent ? 'Resend' : 'Send OTP'}</button>
                   </div>
                 </Field>
                 {verify.sent && !verify.verified && (
                   <div className="rounded-xl border border-line p-4">
                     <p className="flex items-center gap-2 text-sm font-medium"><MailCheck size={16} className="text-primary" />Enter the 6-digit code</p>
-                    <p className="mt-1 text-xs text-muted">Simulated: no email is sent. Use code <strong>{DEMO_CODE}</strong>.</p>
+                    <p className="mt-1 text-xs text-muted">Check your email for the verification code. It expires after 5 minutes.</p>
                     <div className="mt-3 flex gap-2">
-                      <Input inputMode="numeric" maxLength={6} placeholder="123456" aria-label="Verification code" value={verify.code} onChange={(ev) => setVerify((v) => ({ ...v, code: ev.target.value.replace(/\D/g, ''), error: '' }))} />
-                      <button type="button" onClick={checkCode} className="btn-primary shrink-0">Confirm</button>
+                      <Input inputMode="numeric" maxLength={6} placeholder="6-digit OTP" autoComplete="one-time-code" aria-label="Verification code" value={verify.code} onChange={(ev) => setVerify((v) => ({ ...v, code: ev.target.value.replace(/\D/g, ''), error: '' }))} />
+                      <button type="button" onClick={checkCode} disabled={otpBusy || verify.code.length !== 6} className="btn-primary shrink-0">Confirm</button>
                     </div>
                   </div>
                 )}
+                {emailVerified && <button type="button" className="text-sm text-primary hover:underline" onClick={() => setVerify(emptyVerify)}>Verify again</button>}
                 {verify.error && <p className="field-error" role="alert">{verify.error}</p>}
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Password" error={e('password')}><PasswordInput placeholder="Create a password" autoComplete="new-password" error={errors.password} {...register('password')} /></Field>
@@ -211,7 +245,7 @@ export default function Register() {
                 </div>
               </>)}
 
-              {step === 3 && <Review values={getValues()} goTo={setStep} />}
+              {step === 3 && <Review values={getValues()} goTo={setStep} emailVerified={emailVerified} />}
             </motion.div>
           </AnimatePresence>
 
@@ -230,11 +264,11 @@ export default function Register() {
   )
 }
 
-function Review({ values: v, goTo }) {
+function Review({ values: v, goTo, emailVerified }) {
   const sections = [
     { title: 'Business', step: 0, rows: [['Name', v.businessName], ['Type', `${typeLabel(v.businessType)} · ${v.category}`], ['Email', v.businessEmail], ['Phone', v.businessPhone], ['Location', `${v.city}, ${v.state}, ${v.country}`], ['Address', v.address], ['Website', v.website || '—']] },
     { title: 'Operations', step: 1, rows: [['Branches', `${v.branchCount} (${v.branches.map((b) => b.name).join(', ')})`], ['Employees', v.employeeCount], ['Hours', `${v.openTime} – ${v.closeTime}`], ['Opened', v.openingDate], ['Offerings', v.offerings], ['Monthly customers', v.monthlyCustomers || '—'], ['Monthly transactions', v.monthlyTransactions || '—']] },
-    { title: 'Owner', step: 2, rows: [['Name', v.ownerName], ['Email', `${v.ownerEmail} (verified)`], ['Phone', v.ownerPhone], ['Password', '••••••••'], ['Role', 'Owner']] },
+    { title: 'Owner', step: 2, rows: [['Name', v.ownerName], ['Email', `${v.ownerEmail} (${emailVerified ? 'verified' : 'not verified'})`], ['Phone', v.ownerPhone], ['Password', '••••••••'], ['Role', 'Owner']] },
   ]
   return (
     <div className="space-y-5">

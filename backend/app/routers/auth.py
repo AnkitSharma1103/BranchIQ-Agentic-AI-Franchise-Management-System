@@ -4,12 +4,15 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..config import settings
+from ..otp_manager import issue_otp, verify_otp, consume_token
+from ..otp_service import normalize_email
 from ..deps import STAFF_FORBIDDEN, Ctx, as_uuid, current, default_permissions
 from ..models import AuditLog, Branch, Business, Invitation, User, UserBranch
 from ..security import (clear_failures, hash_password, invite_token, make_token, new_business_code, record_failure,
@@ -59,17 +62,217 @@ def _my_branches(db, user):
     return [branch_min(b) for b in rows]
 
 
-class ForgotIn(BaseModel):
-    businessId: str
-    email: str
+
+# ---------- email OTP authentication ----------
+
+class EmailOTPIn(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_length(cls, value):
+        if len(value) > 160:
+            raise ValueError("Email must be at most 160 characters")
+        return value
 
 
+class EmailOTPVerifyIn(EmailOTPIn):
+    otp: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class ForgotIn(EmailOTPIn):
+    businessId: str = Field(
+        pattern=r"(?i)^FAI-[A-Z0-9]{6}$"
+    )
+
+
+class ForgotVerifyIn(ForgotIn):
+    otp: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class ResetPasswordIn(ForgotIn):
+    token: str = Field(min_length=32, max_length=128)
+    newPassword: str = Field(min_length=8, max_length=128)
+    confirmPassword: str = Field(min_length=8, max_length=128)
+
+
+# Send registration OTP
+@router.post("/auth/register/send-otp")
+def send_registration_otp(
+    body: EmailOTPIn,
+    db: Session = Depends(get_db),
+):
+    return issue_otp(
+        db,
+        email=normalize_email(body.email),
+        purpose="email_verification",
+        account_scope="registration",
+    )
+
+
+# Verify registration OTP
+@router.post("/auth/register/verify-otp")
+def verify_registration_otp(
+    body: EmailOTPVerifyIn,
+    db: Session = Depends(get_db),
+):
+    return verify_otp(
+        db,
+        email=normalize_email(body.email),
+        otp=body.otp,
+        purpose="email_verification",
+        account_scope="registration",
+    )
+
+
+# Find the account belonging to the requested business
+def _find_reset_user(db, business_code, email):
+    biz = db.scalar(
+        select(Business).where(
+            Business.business_id == business_code
+        )
+    )
+
+    if not biz:
+        return None, None
+
+    user = db.scalar(
+        select(User).where(
+            User.business_id == biz.id,
+            func.lower(User.email) == email,
+            User.status == "Active",
+        )
+    )
+
+    return biz, user
+
+
+# Send forgot password OTP
 @router.post("/auth/forgot-password")
-def forgot(body: ForgotIn, db: Session = Depends(get_db)):
-    # Email delivery is not wired yet; the response is identical whether or not the account exists.
-    biz = db.scalar(select(Business).where(Business.business_id == body.businessId.strip().upper()))
-    found = bool(biz and db.scalar(select(User.id).where(User.business_id == biz.id, func.lower(User.email) == body.email.strip().lower())))
-    return {"sent": True, "simulated": True, "found": found}
+def forgot(
+    body: ForgotIn,
+    db: Session = Depends(get_db),
+):
+    code = body.businessId.strip().upper()
+    email = normalize_email(body.email)
+
+    biz, user = _find_reset_user(db, code, email)
+
+    if biz and user:
+        try:
+            issue_otp(
+                db,
+                email=email,
+                purpose="password_reset",
+                account_scope=code,
+                business_id=biz.id,
+                user_id=user.id,
+            )
+        except HTTPException as exc:
+            db.rollback()
+
+            if exc.status_code not in (429, 503):
+                raise
+
+    return {
+        "sent": True,
+        "message": (
+            "If the account exists, an OTP will be "
+            "sent to the registered email."
+        ),
+        "expiresIn": settings.otp_expire_minutes * 60,
+        "resendAfter": settings.otp_resend_seconds,
+    }
+
+
+# Verify forgot password OTP
+@router.post("/auth/forgot-password/verify-otp")
+def verify_forgot_password(
+    body: ForgotVerifyIn,
+    db: Session = Depends(get_db),
+):
+    code = body.businessId.strip().upper()
+    email = normalize_email(body.email)
+
+    biz, user = _find_reset_user(db, code, email)
+
+    if not biz or not user:
+        raise HTTPException(
+            400, "Invalid or expired OTP."
+        )
+
+    return verify_otp(
+        db,
+        email=email,
+        otp=body.otp,
+        purpose="password_reset",
+        account_scope=code,
+    )
+
+
+# Update password after OTP verification
+@router.post("/auth/reset-password")
+def reset_password(
+    body: ResetPasswordIn,
+    db: Session = Depends(get_db),
+):
+    if body.newPassword != body.confirmPassword:
+        raise HTTPException(
+            400, "Passwords do not match."
+        )
+
+    code = body.businessId.strip().upper()
+    email = normalize_email(body.email)
+
+    record = consume_token(
+        db,
+        email=email,
+        token=body.token,
+        purpose="password_reset",
+        account_scope=code,
+    )
+
+    user = db.scalar(
+        select(User)
+        .join(Business, Business.id == User.business_id)
+        .where(
+            User.id == record.user_id,
+            User.business_id == record.business_id,
+            Business.business_id == code,
+            func.lower(User.email) == email,
+            User.status == "Active",
+        )
+        .with_for_update(of=User)
+    )
+
+    if not user:
+        db.rollback()
+        raise HTTPException(
+            400, "Invalid password reset request."
+        )
+
+    user.password_hash = hash_password(body.newPassword)
+
+    db.add(
+        AuditLog(
+            business_id=user.business_id,
+            user_id=user.id,
+            action="password_reset",
+        )
+    )
+
+    db.commit()
+
+    return {
+        "success": True,
+        "message": "Password updated successfully.",
+    }
+
+
+
+
+
+
 
 
 # ---------- registration ----------
@@ -96,47 +299,62 @@ class OwnerIn(BaseModel):
 
 class RegisterIn(BaseModel):
     business: BizIn
-    operations: dict = {}
+    operations: dict = Field(default_factory=dict)
     owner: OwnerIn
-
-
+    verificationToken: str = Field(
+        min_length=32,
+        max_length=128
+    )
 @router.post("/businesses/register")
 def register(body: RegisterIn, db: Session = Depends(get_db)):
-    owner_email = body.owner.email.lower()
+    owner_email = normalize_email(body.owner.email)
+    if len(owner_email) > 160:
+        raise HTTPException(422, "Email must be at most 160 characters.")
+    verification = consume_token(
+        db, email=owner_email, token=body.verificationToken,
+        purpose="email_verification", account_scope="registration",
+    )
     dup = db.scalar(select(User.id).join(Business, Business.id == User.business_id)
-                    .where(func.lower(User.email) == owner_email, func.lower(Business.name) == body.business.name.strip().lower()))
+                    .where(func.lower(User.email) == owner_email,
+                           func.lower(Business.name) == body.business.name.strip().lower()))
     if dup:
         raise HTTPException(409, "A business with this name and owner email already exists.")
-    # One transaction: business + owner + primary branch(es) are created together or not at all.
     for _ in range(10):
         code = new_business_code()
         if not db.scalar(select(Business.id).where(Business.business_id == code)):
             break
-    biz = Business(business_id=code, name=body.business.name.strip(), type=body.business.type, category=body.business.category,
-                   email=body.business.email, phone=body.business.phone, website=body.business.website, country=body.business.country,
-                   state=body.business.state, city=body.business.city, address=body.business.address,
-                   operations={**body.operations, "description": body.business.description})
-    db.add(biz)
-    db.flush()
-    owner = User(business_id=biz.id, name=body.owner.fullName.strip(), email=owner_email, phone=body.owner.phone,
-                 password_hash=hash_password(body.owner.password), role="OWNER")
-    db.add(owner)
-    wanted = body.operations.get("branches") or [{"name": body.business.city or "Main Branch", "city": body.business.city}]
-    seen = set()
-    for b in wanted:
-        name = (b.get("name") or "").strip() or "Main Branch"
-        if name.lower() in seen:
-            continue
-        seen.add(name.lower())
-        db.add(Branch(business_id=biz.id, name=name, city=(b.get("city") or body.business.city)))
-    db.add(AuditLog(business_id=biz.id, user_id=owner.id, action="register"))
+    else:
+        raise HTTPException(503, "Unable to generate Business ID. Please try again.")
     try:
+        biz = Business(business_id=code, name=body.business.name.strip(), type=body.business.type,
+                       category=body.business.category, email=body.business.email,
+                       phone=body.business.phone, website=body.business.website,
+                       country=body.business.country, state=body.business.state,
+                       city=body.business.city, address=body.business.address,
+                       operations={**body.operations, "description": body.business.description})
+        db.add(biz)
+        db.flush()
+        owner = User(business_id=biz.id, name=body.owner.fullName.strip(), email=owner_email,
+                     phone=body.owner.phone, password_hash=hash_password(body.owner.password),
+                     role="OWNER", email_verified_at=verification.verified_at)
+        db.add(owner)
+        db.flush()
+        wanted = body.operations.get("branches") or [{"name": body.business.city or "Main Branch", "city": body.business.city}]
+        seen = set()
+        for branch in wanted:
+            name = (branch.get("name") or "").strip() or "Main Branch"
+            if name.lower() in seen:
+                continue
+            seen.add(name.lower())
+            db.add(Branch(business_id=biz.id, name=name, city=branch.get("city") or body.business.city))
+        db.add(AuditLog(business_id=biz.id, user_id=owner.id, action="register"))
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Could not complete registration. Please try again.")
-    return {"businessId": biz.business_id, "businessName": biz.name, "ownerName": owner.name, "businessType": biz.type,
-            "status": biz.status, "registeredAt": iso(biz.created_at)}
+    return {"businessId": biz.business_id, "businessName": biz.name, "ownerName": owner.name,
+            "businessType": biz.type, "status": biz.status, "registeredAt": iso(biz.created_at),
+            "emailVerified": True}
 
 
 # ---------- team (owner only) ----------

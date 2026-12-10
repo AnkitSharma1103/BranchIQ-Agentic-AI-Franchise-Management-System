@@ -48,6 +48,7 @@ class User(Base):
     payroll_amount: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     permissions: Mapped[list | None] = mapped_column(JSON)  # manager permission keys
     last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -262,3 +263,72 @@ class Attendance(Base):
     marked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+
+class EmailOTP(Base):
+    __tablename__ = "email_otps"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "email", "purpose", "account_scope",
+            name="uq_email_otp_scope"
+        ),
+        CheckConstraint(
+            "purpose in ('email_verification','password_reset')",
+            name="ck_email_otp_purpose"
+        ),
+        CheckConstraint(
+            "attempts >= 0",
+            name="ck_email_otp_attempts"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+
+    email: Mapped[str] = mapped_column(
+        String(160), index=True
+    )
+
+    purpose: Mapped[str] = mapped_column(String(30))
+
+    account_scope: Mapped[str] = mapped_column(String(80))
+
+    business_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"),
+        index=True
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+
+    otp_hash: Mapped[str] = mapped_column(String(64))
+
+    attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    token_hash: Mapped[str | None] = mapped_column(
+        String(64), unique=True
+    )
+
+    token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    consumed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now
+    )
