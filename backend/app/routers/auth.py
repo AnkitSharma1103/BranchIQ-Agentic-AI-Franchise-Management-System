@@ -185,8 +185,14 @@ def list_users(ctx: Ctx = Depends(current)):
     invites = db.scalars(select(Invitation).where(Invitation.business_id == ctx.business_id, Invitation.status == "Pending")).all()
     branches = db.scalars(select(Branch).where(Branch.business_id == ctx.business_id).order_by(Branch.name)).all()
     if ctx.is_franchise_owner:
-        users = [u for u in users if u.role not in ("OWNER", "FRANCHISE_OWNER") and
-                 (assigned := set(db.scalars(select(UserBranch.branch_id).where(UserBranch.user_id == u.id))) and assigned.issubset(ctx.branch_ids))]
+        visible_users = []
+        for u in users:
+            if u.role in ("OWNER", "FRANCHISE_OWNER"):
+                continue
+            assigned = set(db.scalars(select(UserBranch.branch_id).where(UserBranch.user_id == u.id)))
+            if assigned and assigned.issubset(ctx.branch_ids):
+                visible_users.append(u)
+        users = visible_users
         invites = [i for i in invites if i.role != "FRANCHISE_OWNER" and set(as_uuid(x) for x in i.branch_ids).issubset(ctx.branch_ids)]
         branches = [b for b in branches if b.id in ctx.branch_ids]
     return {"users": [user_out(db, u, code) for u in users] + [invite_row(i) for i in invites],
