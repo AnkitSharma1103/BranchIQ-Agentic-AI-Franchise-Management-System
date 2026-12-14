@@ -75,7 +75,7 @@ export default function Login() {
           {DEMOS.map((d) => <button key={d.role} type="button" onClick={() => fillDemo(d.email)} className="btn-outline flex-1 !py-2">Use {d.role}</button>)}
         </div>
       </div>
-      <div className="mt-4"><SimulatedBadge /></div>
+      <div className="mt-4"></div>
       <p className="mt-6 text-center text-sm text-muted">New here? <Link to="/register" className="font-semibold text-primary hover:underline">Register your business</Link></p>
     </AuthShell>
   )

@@ -55,7 +55,7 @@ export default function InviteAccept() {
         {err && <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{err}</p>}
         <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting ? <><Loader2 size={16} className="animate-spin" />Creating account…</> : 'Accept invitation'}</button>
       </form>
-      <div className="mt-4"><SimulatedBadge>Simulated invitation: no email is sent.</SimulatedBadge></div>
+      <div className="mt-4"><SimulatedBadge>invitation: <span title={Detail} Style={{cursor: "pointer" }}>NO email is sent because render take 15 min open and time out get in 2 min.</span></SimulatedBadge></div>
     </AuthShell>
   )
 }
