@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Package, IndianRupee, AlertTriangle, PackageX, Plus, Download, Pencil, Trash2, PackagePlus, Sparkles } from 'lucide-react'
+import { useBusiness } from '../../context/BusinessContext'
 import { useAsync } from '../../hooks/useAsync'
 import { useAction, useBranchOptions } from '../../hooks/useAction'
 import { inventoryService } from '../../services/inventoryService'
@@ -11,6 +12,9 @@ import { exportCsv } from '../../utils/csv'
 import { inr, num } from '../../utils/format'
 
 export default function Inventory() {
+  const { cfg } = useBusiness()
+  const itemLabel = cfg.labels.inventoryItem
+  const itemPlural = cfg.labels.inventory
   const { data, loading, error, reload } = useAsync(inventoryService.list)
   const branches = useBranchOptions()
   const { run, busy } = useAction(reload)
@@ -25,13 +29,13 @@ export default function Inventory() {
   const urgent = [...out, ...low].slice(0, 4)
   const bopts = (branches.data ?? []).map((b) => ({ value: b.id, label: b.name })), multi = bopts.length > 1
   const fields = [
-    { name: 'branchId', label: 'Branch', type: 'select', options: bopts }, { name: 'name', label: 'Product name', placeholder: 'Keratin Hair Mask 500ml' },
-    { name: 'category', label: 'Category', placeholder: 'Hair Care' }, { name: 'sku', label: 'SKU', optional: true, placeholder: 'Auto-generated if empty' },
+    { name: 'branchId', label: 'Branch', type: 'select', options: bopts }, { name: 'name', label: `${itemLabel} name`, placeholder: cfg.examples.inventoryName },
+    { name: 'category', label: 'Category', placeholder: cfg.examples.category }, { name: 'sku', label: 'SKU', optional: true, placeholder: 'Auto-generated if empty' },
     { name: 'quantity', label: 'Quantity', type: 'number', int: true }, { name: 'reorderLevel', label: 'Reorder level', type: 'number', int: true, hint: 'Low-stock alert at or below this.' },
     { name: 'unitPrice', label: 'Unit price (₹)', type: 'number' },
   ]
   const cols = [
-    { key: 'name', label: 'Product', sortable: true, render: (i) => <div><p className="font-semibold">{i.name}</p><p className="font-mono text-xs text-muted">{i.sku}</p></div> },
+    { key: 'name', label: itemLabel, sortable: true, render: (i) => <div><p className="font-semibold">{i.name}</p><p className="font-mono text-xs text-muted">{i.sku}</p></div> },
     { key: 'category', label: 'Category', sortable: true }, { key: 'branchName', label: 'Branch', sortable: true },
     { key: 'quantity', label: 'Quantity', sortable: true, render: (i) => <span className={i.quantity === 0 ? 'font-semibold text-danger' : ''}>{num(i.quantity)}</span> },
     { key: 'reorderLevel', label: 'Reorder level', sortable: true }, { key: 'unitPrice', label: 'Unit price', sortable: true, render: (i) => inr(i.unitPrice) },
@@ -42,12 +46,12 @@ export default function Inventory() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title="Inventory" text="Stock levels, reorder alerts and product values.">
+      <PageHeader title={itemPlural} text={`Track ${itemPlural.toLowerCase()}, stock levels and reorder alerts.`}>
         <button className="btn-outline" disabled={!filtered.length} onClick={() => exportCsv('inventory.csv', csvCols, filtered)}><Download size={16} />Export CSV</button>
-        <button className="btn-primary" disabled={!branches.data} onClick={() => setForm({})}><Plus size={16} />Add product</button>
+        <button className="btn-primary" disabled={!branches.data} onClick={() => setForm({})}><Plus size={16} />Add {itemLabel.toLowerCase()}</button>
       </PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={Package} label="Total products" value={num(rows.length)} /><KpiCard icon={IndianRupee} label="Total stock value" value={inr(rows.reduce((t, i) => t + i.value, 0))} tone="success" />
+        <KpiCard icon={Package} label={`Total ${itemPlural.toLowerCase()}`} value={num(rows.length)} /><KpiCard icon={IndianRupee} label="Total stock value" value={inr(rows.reduce((t, i) => t + i.value, 0))} tone="success" />
         <KpiCard icon={AlertTriangle} label="Low stock" value={low.length} tone="warning" /><KpiCard icon={PackageX} label="Out of stock" value={out.length} tone="info" />
       </div>
       {urgent.length > 0 && (
@@ -58,15 +62,15 @@ export default function Inventory() {
             <ul className="mt-3 space-y-2 text-sm">{urgent.map((i) => { const n = Math.max(i.reorderLevel * 2 - i.quantity, i.reorderLevel); return <li key={i.id}>Reorder {n} × {i.name} for {i.branchName} (about {inr(n * i.unitPrice)}).</li> })}</ul></div>
         </div>)}
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={q} onChange={setQ} placeholder="Search product or SKU" />
+        <SearchBox value={q} onChange={setQ} placeholder={`Search ${itemLabel.toLowerCase()} or SKU`} />
         {multi && <Select label="Branch filter" value={branchId} onChange={setBranchId} all="All branches" options={bopts} />}
         <Select label="Category filter" value={category} onChange={setCategory} all="All categories" options={[...new Set(rows.map((i) => i.category))].sort()} />
         <Select label="Status filter" value={status} onChange={setStatus} all="All statuses" options={['In stock', 'Low stock', 'Out of stock']} />
         {(q || branchId || category || status) && <button className="btn-ghost" onClick={() => { setQ(''); setBranchId(''); setCategory(''); setStatus('') }}>Clear</button>}
       </div>
-      <DataTable columns={cols} rows={filtered} loading={loading} minWidth={950} icon={Package} emptyTitle="No products match" emptyText="Adjust the filters or add a product." initialSort={{ key: 'status', dir: 'desc' }} />
+      <DataTable columns={cols} rows={filtered} loading={loading} minWidth={950} icon={Package} emptyTitle={`No ${itemPlural.toLowerCase()} match`} emptyText="Adjust the filters or add one." initialSort={{ key: 'status', dir: 'desc' }} />
 
-      {form && <FormModal title={form.edit ? 'Edit product' : 'Add product'} fields={fields} submitLabel={form.edit ? 'Save changes' : 'Add product'} onClose={() => setForm(null)}
+      {form && <FormModal title={form.edit ? `Edit ${itemLabel.toLowerCase()}` : `Add ${itemLabel.toLowerCase()}`} fields={fields} submitLabel={form.edit ? 'Save changes' : `Add ${itemLabel.toLowerCase()}`} onClose={() => setForm(null)}
         defaults={form.edit ? { branchId: form.edit.branchId, name: form.edit.name, category: form.edit.category, sku: form.edit.sku, quantity: form.edit.quantity, reorderLevel: form.edit.reorderLevel, unitPrice: form.edit.unitPrice } : { branchId: bopts.length === 1 ? bopts[0].value : '', name: '', category: '', sku: '', quantity: '', reorderLevel: 20, unitPrice: '' }}
         onSubmit={async (v) => { const ok = await run(() => (form.edit ? inventoryService.update(form.edit.id, v) : inventoryService.create(v)), form.edit ? 'Product updated' : 'Product added'); if (ok) setForm(null) }} />}
       {stock && <FormModal title={`Update stock: ${stock.name}`} size="max-w-md" fields={[{ name: 'quantity', label: 'New quantity', type: 'number', int: true, span: 2, hint: `Currently ${stock.quantity} at ${stock.branchName}. Reorder level is ${stock.reorderLevel}.` }]} defaults={{ quantity: stock.quantity }} submitLabel="Update stock" onClose={() => setStock(null)}

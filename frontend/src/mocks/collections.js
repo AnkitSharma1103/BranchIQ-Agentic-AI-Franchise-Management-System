@@ -10,8 +10,8 @@ const NUM = ['amount', 'price', 'quantity', 'reorderLevel', 'unitPrice', 'perfor
 const today = () => new Date().toISOString().slice(0, 10)
 
 const SPEC = {
-  sales: { prefix: 'sale', read: 'sales.view', write: 'owner', fields: ['branchId', 'customerId', 'item', 'category', 'amount', 'payment', 'status', 'date'], required: ['branchId', 'item', 'amount', 'payment'] },
-  customers: { prefix: 'cus', read: 'customers.manage', write: 'customers.manage', fields: ['branchId', 'name', 'phone', 'email', 'joinedOn'], required: ['branchId', 'name', 'phone'] },
+  sales: { prefix: 'sale', read: 'sales.view', write: 'owner', fields: ['branchId', 'customerId', 'item', 'category', 'details', 'amount', 'payment', 'status', 'date'], required: ['branchId', 'item', 'amount', 'payment'] },
+  customers: { prefix: 'cus', read: 'customers.manage', write: 'customers.manage', fields: ['branchId', 'name', 'phone', 'email', 'details', 'joinedOn'], required: ['branchId', 'name', 'phone'] },
   inventory: { prefix: 'inv', read: 'inventory.manage', write: 'inventory.manage', fields: ['branchId', 'name', 'category', 'sku', 'quantity', 'reorderLevel', 'unitPrice'], required: ['branchId', 'name', 'category', 'quantity', 'reorderLevel', 'unitPrice'] },
   employees: { prefix: 'emp', read: 'employees.view', write: 'owner', fields: ['branchId', 'name', 'position', 'phone', 'email', 'joinedOn', 'performance', 'status', 'monthlySalary', 'payrollAmount'], required: ['branchId', 'name', 'position', 'phone'] },
   appointments: { prefix: 'apt', read: 'appointments.manage', write: 'appointments.manage', fields: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price', 'status'], required: ['branchId', 'customerId', 'employeeId', 'service', 'date', 'time', 'price'] },
@@ -63,7 +63,10 @@ const sortNew = { sales: (a, b) => b.date.localeCompare(a.date), appointments: (
 
 function normalise(spec, body) {
   const out = {}
-  for (const f of spec.fields) if (body[f] !== undefined) out[f] = NUM.includes(f) ? Number(body[f]) : typeof body[f] === 'string' ? body[f].trim() : body[f]
+  for (const f of spec.fields) if (body[f] !== undefined) {
+    if (f === 'details' && body[f] !== null && (typeof body[f] !== 'object' || Array.isArray(body[f]))) throw fail(400, 'details must be an object.')
+    out[f] = NUM.includes(f) ? Number(body[f]) : typeof body[f] === 'string' ? body[f].trim() : body[f]
+  }
   for (const f of NUM) if (f in out && (!Number.isFinite(out[f]) || out[f] < 0)) throw fail(400, `${f} must be a non-negative number.`)
   return out
 }

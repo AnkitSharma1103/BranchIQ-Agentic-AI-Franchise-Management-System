@@ -32,9 +32,9 @@ export default function ManagerDashboard() {
         <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard icon={IndianRupee} label="Branch Revenue" value={inr(k.revenue)} delta={k.revenueGrowth} />
-            <KpiCard icon={Users} label="Branch Customers" value={num(k.customers)} tone="success" />
+            <KpiCard icon={Users} label={`Branch ${cfg.labels.customers}`} value={num(k.customers)} tone="success" />
             <KpiCard icon={CalendarCheck} label={cfg.labels.appointments} value={num(k.appointments)} tone="info" />
-            <KpiCard icon={UserCog} label="Employees" value={num(k.employees)} tone="warning" />
+            <KpiCard icon={UserCog} label={cfg.labels.staff} value={num(k.employees)} tone="warning" />
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -51,15 +51,15 @@ export default function ManagerDashboard() {
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <ChartCard title="Inventory alerts">
+            <ChartCard title={`${cfg.labels.inventory} alerts`}>
               <ul className="space-y-4">{d.inventoryAlerts.map((i) => (
                 <li key={i.product}><div className="flex justify-between text-sm"><span className="flex items-center gap-2 font-medium"><PackageX size={15} className="text-danger" />{i.product}</span><span className="text-muted">Stock {i.stock} / reorder {i.reorder}</span></div>
                   <div className="mt-2 h-1.5 rounded-full bg-line"><div className="h-full rounded-full bg-danger" style={{ width: `${Math.min(100, (i.stock / i.reorder) * 100)}%` }} /></div></li>
               ))}</ul>
             </ChartCard>
-            <ChartCard title="Employee performance">
+            <ChartCard title={`${cfg.labels.staff} performance`}>
               <ul className="divide-y divide-line">{d.employeePerformance.map((e) => (
-                <li key={e.name} className="flex items-center justify-between py-3 text-sm"><div><p className="font-medium">{e.name}</p><p className="text-xs text-muted">{e.services} services this month</p></div><span className="inline-flex items-center gap-1 font-semibold"><Star size={14} className="fill-warning text-warning" />{e.rating.toFixed(1)}</span></li>
+                <li key={e.name} className="flex items-center justify-between py-3 text-sm"><div><p className="font-medium">{e.name}</p><p className="text-xs text-muted">{e.services} {cfg.labels.appointments.toLowerCase()} this month</p></div><span className="inline-flex items-center gap-1 font-semibold"><Star size={14} className="fill-warning text-warning" />{e.rating.toFixed(1)}</span></li>
               ))}</ul>
             </ChartCard>
           </div>

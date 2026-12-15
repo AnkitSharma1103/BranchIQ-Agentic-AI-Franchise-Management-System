@@ -42,6 +42,33 @@ def test_customer_duplicate_phone_and_sale_kpis(client):
     assert len(hist["sales"]) == 1
 
 
+def test_business_specific_customer_and_sale_details_persist(client):
+    _, h, _ = reg(client, "BrightPath Academy", "academy@example.com", btype="education")
+    br = client.get(f"{API}/branches/options", headers=h).json()[0]["id"]
+    student = client.post(f"{API}/customers", headers=h, json={
+        "branchId": br, "name": "Aarav Sharma", "phone": "+91 90000 22222",
+        "details": {"grade": "Class 8", "guardianName": "Anita Sharma"},
+    })
+    assert student.status_code == 200, student.text
+    assert student.json()["details"] == {"grade": "Class 8", "guardianName": "Anita Sharma"}
+
+    sale = client.post(f"{API}/sales", headers=h, json={
+        "branchId": br, "customerId": student.json()["id"], "item": "Course Enrolment",
+        "category": "Courses", "amount": 12000, "payment": "UPI",
+        "details": {"courseLevel": "Intermediate"},
+    })
+    assert sale.status_code == 200, sale.text
+    assert sale.json()["details"] == {"courseLevel": "Intermediate"}
+    assert client.get(f"{API}/sales", headers=h).json()[0]["details"] == {"courseLevel": "Intermediate"}
+    assert client.patch(f"{API}/customers/{student.json()['id']}", headers=h, json={
+        "details": {"grade": "Class 9", "guardianName": "Anita Sharma"},
+    }).json()["details"]["grade"] == "Class 9"
+    invalid = client.post(f"{API}/customers", headers=h, json={
+        "branchId": br, "name": "Invalid Student", "phone": "+91 90000 33333", "details": ["not", "an", "object"],
+    })
+    assert invalid.status_code == 400
+
+
 def test_inventory_ledger_and_appointment_creates_sale(client):
     code, h, _ = reg(client, "Gamma Salon", "g@gamma.com")
     br, cust = flow(client, h)

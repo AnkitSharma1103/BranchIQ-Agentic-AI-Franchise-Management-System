@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ClipboardCheck, Download, CheckCircle2, Clock, XCircle } from 'lucide-react'
+import { useBusiness } from '../../context/BusinessContext'
 import { useAsync } from '../../hooks/useAsync'
 import { useBranchOptions } from '../../hooks/useAction'
 import { extraService } from '../../services/extraService'
@@ -30,6 +31,7 @@ export default function Attendance() {
 }
 
 function Sheet({ date, setDate, branch, bsel }) {
+  const { cfg } = useBusiness()
   const { data, loading, error, reload } = useAsync(() => extraService.attendance({ date, branchId: branch || undefined }), [date, branch])
   const [saving, setSaving] = useState(null)
   const rows = data?.rows ?? []
@@ -51,7 +53,7 @@ function Sheet({ date, setDate, branch, bsel }) {
       {!loading && data && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard icon={CheckCircle2} label="Present" value={count('Present')} /><KpiCard icon={Clock} label="Late / half-day" value={count('Late') + count('Half-day')} />
         <KpiCard icon={XCircle} label="Absent" value={count('Absent')} /><KpiCard icon={ClipboardCheck} label="Not marked yet" value={rows.filter((r) => !r.status).length} /></div>}
-      {error ? <ErrorState message={error} onRetry={reload} /> : loading && !data ? <Skeleton className="h-72" /> : !rows.length ? <EmptyState icon={ClipboardCheck} title="No employees to mark" text="Add employees first, then mark their attendance here." /> : (
+      {error ? <ErrorState message={error} onRetry={reload} /> : loading && !data ? <Skeleton className="h-72" /> : !rows.length ? <EmptyState icon={ClipboardCheck} title={`No ${cfg.labels.staff.toLowerCase()} to mark`} text={`Add ${cfg.labels.staff.toLowerCase()} first, then mark their attendance here.`} /> : (
         <div className="card divide-y divide-line">
           {rows.map((r) => (
             <div key={r.employeeId} className={`flex flex-wrap items-center gap-3 p-3.5 ${saving === r.employeeId ? 'opacity-60' : ''}`}>
@@ -73,15 +75,16 @@ function Sheet({ date, setDate, branch, bsel }) {
 }
 
 function Summary({ branch, bsel }) {
+  const { cfg } = useBusiness()
   const { data, loading, error, reload } = useAsync(() => extraService.attendanceSummary({ branchId: branch || undefined }), [branch])
   const rows = data?.rows ?? []
   const tone = (r) => (r == null ? 'text-muted' : r >= 92 ? 'text-success' : r >= 80 ? 'text-warning' : 'text-danger')
   return (
     <>
       <div className="card flex flex-wrap items-center gap-3 p-4">{bsel}{data && <p className="text-sm text-muted">{data.from} to {data.to}{data.averageRate != null && <> · average attendance <strong className="text-ink">{data.averageRate}%</strong></>}</p>}
-        <button className="btn-outline ml-auto" disabled={!rows.length} onClick={() => exportCsv(`attendance-${data.from}-to-${data.to}.csv`, SUM_CSV, rows)}><Download size={16} />Export CSV</button></div>
+        <button className="btn-outline ml-auto" disabled={!rows.length} onClick={() => exportCsv(`attendance-${data.from}-to-${data.to}.csv`, SUM_CSV.map((col) => col.key === 'name' ? { ...col, label: cfg.labels.staffMember } : col), rows)}><Download size={16} />Export CSV</button></div>
       {error ? <ErrorState message={error} onRetry={reload} /> : loading && !data ? <Skeleton className="h-72" /> : !rows.length ? <EmptyState icon={ClipboardCheck} title="No attendance records yet" text="Mark attendance on the daily sheet and the rates appear here." /> : (
-        <div className="card overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-line bg-canvas text-left text-muted">{['Employee', 'Branch', 'Present', 'Late', 'Half-day', 'Absent', 'On leave', 'Attendance'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+        <div className="card overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b border-line bg-canvas text-left text-muted">{[cfg.labels.staffMember, 'Branch', 'Present', 'Late', 'Half-day', 'Absent', 'On leave', 'Attendance'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
           <tbody>{rows.map((r) => <tr key={r.employeeId} className="border-b border-line last:border-0"><td className="px-4 py-3 font-medium">{r.name}<span className="block text-xs font-normal text-muted">{r.empCode}</span></td><td className="px-4">{r.branchName}</td>
             <td className="px-4">{r.present}</td><td className="px-4">{r.late}</td><td className="px-4">{r.halfDay}</td><td className="px-4">{r.absent}</td><td className="px-4">{r.onLeave}</td>
             <td className={`px-4 font-semibold ${tone(r.rate)}`}>{r.rate == null ? '—' : `${r.rate}%`}</td></tr>)}</tbody></table></div>)}

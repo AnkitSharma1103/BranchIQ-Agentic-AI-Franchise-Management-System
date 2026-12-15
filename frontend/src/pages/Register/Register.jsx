@@ -78,6 +78,7 @@ export default function Register() {
   }
 
   const cfg = BUSINESS_TYPES[type]
+  const examples = cfg.examples
   const e = (n) => errors[n]?.message
 
   return (
@@ -129,11 +130,11 @@ export default function Register() {
                   {e('businessType') && <p className="field-error">{e('businessType')}</p>}
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Business name" error={e('businessName')}><Input placeholder="Royal Salon" error={errors.businessName} {...register('businessName')} /></Field>
+                  <Field label="Business name" error={e('businessName')}><Input placeholder={examples.businessName} error={errors.businessName} {...register('businessName')} /></Field>
                   <Field label="Business category" error={e('category')}>
                     <select className={`input ${errors.category ? 'input-error' : ''}`} {...register('category')}><option value="">Select category</option>{cfg.categories.map((c) => <option key={c}>{c}</option>)}</select>
                   </Field>
-                  <Field label="Business email" error={e('businessEmail')}><Input type="email" placeholder="hello@royalsalon.in" error={errors.businessEmail} {...register('businessEmail')} /></Field>
+                  <Field label="Business email" error={e('businessEmail')}><Input type="email" placeholder={examples.businessEmail} error={errors.businessEmail} {...register('businessEmail')} /></Field>
                   <Field label="Business phone" error={e('businessPhone')}><Input type="tel" placeholder="+91 98765 43210" error={errors.businessPhone} {...register('businessPhone')} /></Field>
                   <Field label="Website" optional error={e('website')}><Input placeholder="www.royalsalon.in" error={errors.website} {...register('website')} /></Field>
                   <Field label="Country" error={e('country')}>
@@ -152,13 +153,13 @@ export default function Register() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Number of branches" error={e('branchCount')}><Input type="number" min={1} max={50} error={errors.branchCount} {...register('branchCount')} /></Field>
                   <Field label="Number of employees" error={e('employeeCount')}><Input type="number" min={1} placeholder="e.g. 42" error={errors.employeeCount} {...register('employeeCount')} /></Field>
-                  <Field label="Expected monthly customers" optional error={e('monthlyCustomers')} hint="A rough estimate is fine."><Input inputMode="numeric" placeholder="e.g. 1200" error={errors.monthlyCustomers} {...register('monthlyCustomers')} /></Field>
+                  <Field label={`Expected monthly ${cfg.labels.customers.toLowerCase()}`} optional error={e('monthlyCustomers')} hint="A rough estimate is fine."><Input inputMode="numeric" placeholder="e.g. 1200" error={errors.monthlyCustomers} {...register('monthlyCustomers')} /></Field>
                   <Field label="Expected monthly transactions" optional error={e('monthlyTransactions')}><Input inputMode="numeric" placeholder="e.g. 1500" error={errors.monthlyTransactions} {...register('monthlyTransactions')} /></Field>
                   <Field label="Opens at" error={e('openTime')}><Input type="time" error={errors.openTime} {...register('openTime')} /></Field>
                   <Field label="Closes at" error={e('closeTime')}><Input type="time" error={errors.closeTime} {...register('closeTime')} /></Field>
                   <Field label="Business opening date" error={e('openingDate')}><Input type="date" max={new Date().toISOString().slice(0, 10)} error={errors.openingDate} {...register('openingDate')} /></Field>
                 </div>
-                <Field label={`${cfg.labels.catalog} offered`} error={e('offerings')} hint="Separate with commas."><Input placeholder="Haircut, Facial, Bridal makeup, Spa" error={errors.offerings} {...register('offerings')} /></Field>
+                <Field label={`${cfg.labels.catalog} offered`} error={e('offerings')} hint="Separate with commas."><Input placeholder={examples.offerings} error={errors.offerings} {...register('offerings')} /></Field>
                 <div>
                   <p className="label">Branch details</p>
                   <div className="space-y-3">

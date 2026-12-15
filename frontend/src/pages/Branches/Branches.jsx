@@ -15,7 +15,7 @@ import { exportCsv } from '../../utils/csv'
 import { inr, num } from '../../utils/format'
 
 export default function Branches() {
-  const { isOwner, canManageOutlets } = useBusiness()
+  const { isOwner, canManageOutlets, cfg } = useBusiness()
   const { data, loading, error, reload } = useAsync(branchService.list)
   const team = useAsync(() => (canManageOutlets ? userService.list() : Promise.resolve(null)), [canManageOutlets])
   const { run, busy } = useAction(async () => { await reload(); useAuthStore.getState().syncBranches() })
@@ -39,11 +39,11 @@ export default function Branches() {
     { key: 'name', label: 'Branch', sortable: true, render: (b) => <Link to={`/branches/${b.id}`} className="font-semibold text-primary hover:underline">{b.name}</Link> },
     { key: 'city', label: 'Location', sortable: true }, { key: 'franchiseOwner', label: 'Franchise owner', sortable: true, render: (b) => b.franchiseOwner ?? <span className="text-muted">—</span> }, { key: 'manager', label: 'Manager', sortable: true, render: (b) => b.manager ?? <span className="text-muted">Unassigned</span> },
     { key: 'revenue', label: 'Revenue', sortable: true, render: (b) => <span className="font-medium">{inr(b.revenue)}</span> },
-    { key: 'customers', label: 'Customers', sortable: true, render: (b) => num(b.customers) }, { key: 'appointments', label: 'Appointments', sortable: true, render: (b) => num(b.appointments) },
+    { key: 'customers', label: cfg.labels.customers, sortable: true, render: (b) => num(b.customers) }, { key: 'appointments', label: cfg.labels.appointments, sortable: true, render: (b) => num(b.appointments) },
     { key: 'growth', label: 'Growth', sortable: true, render: (b) => <Delta value={b.growth} /> }, { key: 'status', label: 'Status', render: (b) => <StatusBadge status={b.status} /> },
     { key: 'actions', label: 'Actions', render: (b) => <div className="flex"><Link to={`/branches/${b.id}`} aria-label={`View ${b.name}`} title="View" className="rounded-lg p-2 text-muted hover:bg-canvas hover:text-ink"><Eye size={17} /></Link>{canManageOutlets && <IconBtn icon={Pencil} label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })} />}{isOwner && <IconBtn icon={Trash2} danger label={`Delete ${b.name}`} onClick={() => setDel(b)} />}</div> },
   ]
-  const csvCols = [['name', 'Branch'], ['city', 'City'], ['manager', 'Manager'], ['revenue', 'Revenue (INR)'], ['customers', 'Customers'], ['appointments', 'Appointments'], ['growth', 'Growth %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
+  const csvCols = [['name', 'Branch'], ['city', 'City'], ['manager', 'Manager'], ['revenue', 'Revenue (INR)'], ['customers', cfg.labels.customers], ['appointments', cfg.labels.appointments], ['growth', 'Growth %'], ['status', 'Status']].map(([key, label]) => ({ key, label }))
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
@@ -72,7 +72,7 @@ export default function Branches() {
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><MapPin size={14} />{b.city}</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><UserRound size={14} />{b.manager ?? 'No manager'}</p>
               <p className="mt-4 text-2xl font-bold">{inr(b.revenue)}</p><Delta value={b.growth} />
-              <div className="mt-4 flex justify-between border-t border-line pt-3 text-xs text-muted"><span>{num(b.customers)} customers</span><span>{num(b.appointments)} appointments</span></div>
+              <div className="mt-4 flex justify-between border-t border-line pt-3 text-xs text-muted"><span>{num(b.customers)} {cfg.labels.customers.toLowerCase()}</span><span>{num(b.appointments)} {cfg.labels.appointments.toLowerCase()}</span></div>
               <div className="mt-3 flex gap-2"><Link to={`/branches/${b.id}`} className="btn-outline flex-1 !py-2">View</Link>{canManageOutlets && <button className="btn-outline !px-3 !py-2" aria-label={`Edit ${b.name}`} onClick={() => setForm({ edit: b })}><Pencil size={15} /></button>}{isOwner && <button className="btn-outline !px-3 !py-2 text-danger" aria-label={`Delete ${b.name}`} onClick={() => setDel(b)}><Trash2 size={15} /></button>}</div>
             </div>
           ))}
@@ -85,7 +85,7 @@ export default function Branches() {
         onClose={() => setForm(null)}
         onSubmit={async (v) => { const body = { ...v, managerId: v.managerId ?? null }; const ok = await run(() => (form.edit ? branchService.update(form.edit.id, body) : branchService.create(body)), form.edit ? 'Branch updated' : 'Branch added'); if (ok) setForm(null) }} />}
       <ConfirmDialog open={!!del} danger busy={busy} title={`Delete ${del?.name}?`} confirmLabel="Delete branch" onClose={() => setDel(null)}
-        text="This permanently removes the branch along with its customers, sales, employees, inventory and appointments. Managers assigned only to this branch lose access."
+        text={`This permanently removes the branch along with its ${cfg.labels.customers.toLowerCase()}, sales, ${cfg.labels.staff.toLowerCase()}, ${cfg.labels.inventory.toLowerCase()} and ${cfg.labels.appointments.toLowerCase()}. Managers assigned only to this branch lose access.`}
         onConfirm={async () => { const b = del; setDel(null); await run(() => branchService.remove(b.id), `${b.name} deleted`) }} />
     </div>
   )

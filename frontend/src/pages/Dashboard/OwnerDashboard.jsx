@@ -34,8 +34,8 @@ export default function OwnerDashboard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <KpiCard icon={IndianRupee} label="Total Revenue" value={inr(k.revenue)} delta={k.revenueGrowth} />
             <KpiCard icon={GitBranch} label="Total Branches" value={k.branches} tone="info" />
-            <KpiCard icon={Users} label="Total Customers" value={num(k.customers)} delta={k.customersGrowth} tone="success" />
-            <KpiCard icon={UserCog} label="Total Employees" value={num(k.employees)} tone="warning" />
+            <KpiCard icon={Users} label={`Total ${cfg.labels.customers}`} value={num(k.customers)} delta={k.customersGrowth} tone="success" />
+            <KpiCard icon={UserCog} label={`Total ${cfg.labels.staff}`} value={num(k.employees)} tone="warning" />
             <KpiCard icon={CalendarCheck} label={`Total ${cfg.labels.appointments}`} value={num(k.appointments)} delta={k.appointmentsGrowth} />
           </div>
 
@@ -66,7 +66,7 @@ export default function OwnerDashboard() {
           <ChartCard title="Branch performance" className="mt-6">
             {d.branchTable.length ? (
               <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
-                <thead><tr className="border-b border-line text-left text-muted">{['Branch', 'Revenue', 'Customers', cfg.labels.appointments, 'Growth', 'Status'].map((h) => <th key={h} className="pb-3 pr-4 font-medium">{h}</th>)}</tr></thead>
+                <thead><tr className="border-b border-line text-left text-muted">{['Branch', 'Revenue', cfg.labels.customers, cfg.labels.appointments, 'Growth', 'Status'].map((h) => <th key={h} className="pb-3 pr-4 font-medium">{h}</th>)}</tr></thead>
                 <tbody>{d.branchTable.map((b) => (
                   <tr key={b.id} className="border-b border-line last:border-0"><td className="py-3.5 pr-4"><p className="font-semibold">{b.name}</p><p className="text-xs text-muted">{b.location}</p></td><td className="pr-4 font-medium">{inr(b.revenue)}</td><td className="pr-4">{num(b.customers)}</td><td className="pr-4">{num(b.appointments)}</td><td className="pr-4"><Delta value={b.growth} /></td><td><StatusBadge status={b.status} /></td></tr>
                 ))}</tbody>

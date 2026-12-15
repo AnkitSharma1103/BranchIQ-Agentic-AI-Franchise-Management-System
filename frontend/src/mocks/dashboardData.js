@@ -1,4 +1,7 @@
 // Deterministic demo analytics. Each branch's numbers derive from its id, so businesses never share data.
+import { BUSINESS_TYPES } from '../config/businessTypes'
+import { PRODUCTS as BUSINESS_PRODUCTS } from '../config/catalog'
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const PRESET = {
   'br-modinagar': { revenue: 1193000, customers: 5200, appointments: 812, employees: 18, growth: 14.8 },
@@ -13,7 +16,6 @@ const SERVICES = {
   fitness: ['Memberships', 'Personal Training', 'Classes', 'Others'], education: ['Courses', 'Coaching', 'Workshops', 'Others'], other: ['Core', 'Add-ons', 'Packages', 'Others'],
 }
 const NAMES = ['Sneha Kapoor', 'Rohit Malhotra', 'Pooja Yadav', 'Imran Qureshi', 'Kavita Singh', 'Deepak Chauhan', 'Anjali Mehra', 'Vikram Rathi']
-const PRODUCTS = ['Keratin Hair Mask 500ml', 'Hair Colour – Natural Brown', 'Professional Shampoo 1L', 'Facial Kit – Gold', 'Hair Serum 100ml', 'Disposable Towels (pack)']
 
 export const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
 
@@ -32,13 +34,14 @@ export function revenueSeries(b, n) {
 const ago = ['10 min ago', '35 min ago', '1 hr ago', '3 hrs ago', 'Yesterday']
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0)
 
-function activity(branches, unitName) {
-  const t = [(b) => `New ${unitName} booked at ${b.name}`, (b) => `Stock received at ${b.name}`, (b) => `${b.name} reached its daily sales target`, (b) => `New customer registered at ${b.name}`, (b) => `Payment settled at ${b.name}`]
+function activity(branches, unitName, customerLabel) {
+  const t = [(b) => `New ${unitName} booked at ${b.name}`, (b) => `Stock received at ${b.name}`, (b) => `${b.name} reached its daily sales target`, (b) => `New ${customerLabel.toLowerCase()} registered at ${b.name}`, (b) => `Payment settled at ${b.name}`]
   return t.map((f, i) => ({ text: f(branches[i % branches.length]), time: ago[i] }))
 }
-function inventoryAlerts(b) {
+function inventoryAlerts(b, type = 'other') {
   const h = hash(b.id)
-  return [0, 1, 2].map((i) => ({ product: PRODUCTS[(h + i * 2) % PRODUCTS.length], stock: 2 + ((h >>> (i * 3)) % 8), reorder: 20 + ((h >>> (i + 2)) % 4) * 10 }))
+  const products = (BUSINESS_PRODUCTS[type] ?? BUSINESS_PRODUCTS.default).map((item) => item.name)
+  return [0, 1, 2].map((i) => ({ product: products[(h + i * 2) % products.length], stock: 2 + ((h >>> (i * 3)) % 8), reorder: 20 + ((h >>> (i + 2)) % 4) * 10 }))
 }
 
 export function ownerDashboard(db, businessId, { months = 6, branchId } = {}) {
@@ -56,7 +59,8 @@ export function ownerDashboard(db, businessId, { months = 6, branchId } = {}) {
   const sh = scope.length ? hash(scope[0].id) % 5 : 0
   const pcts = base.map((v, i) => (i === 0 ? v + sh - 2 : i === 3 ? v - sh + 2 : v))
   const best = [...stats].sort((a, b) => b.s.revenue - a.s.revenue)[0], worst = [...stats].sort((a, b) => a.s.growth - b.s.growth)[0]
-  const unit = biz?.type === 'salon' ? 'appointment' : 'order'
+  const typeCfg = BUSINESS_TYPES[biz?.type] ?? BUSINESS_TYPES.other
+  const unit = typeCfg.labels.appointment.toLowerCase()
   return {
     business: { name: biz?.name, type: biz?.type },
     branches: all.map((b) => ({ id: b.id, name: b.name })),
@@ -74,14 +78,14 @@ export function ownerDashboard(db, businessId, { months = 6, branchId } = {}) {
     recommendations: best && worst ? [
       `Run a promotional campaign for ${worst.b.name} to improve footfall (growth ${pct1(worst.s.growth)}).`,
       `Replicate ${best.b.name}'s weekend slot scheduling across other branches.`,
-      'Reorder low-stock products before the weekend peak to avoid missed sales.',
+      `Reorder low-stock ${typeCfg.labels.inventory.toLowerCase()} before the weekend peak to avoid missed sales.`,
     ] : [],
     alerts: [
-      { level: 'warning', text: `${inventoryAlerts(scope[0] ?? { id: 'x' })[0].product} is running low${scope[0] ? ' at ' + scope[0].name : ''}.` },
+      { level: 'warning', text: `${inventoryAlerts(scope[0] ?? { id: 'x' }, biz?.type)[0].product} is running low${scope[0] ? ' at ' + scope[0].name : ''}.` },
       { level: 'danger', text: worst && worst.s.growth < 8 ? `${worst.b.name} growth is below the business average.` : 'All branches are growing steadily.' },
       { level: 'info', text: 'Month-end reports are ready to generate.' },
     ],
-    activity: scope.length ? activity(scope, unit) : [],
+    activity: scope.length ? activity(scope, unit, typeCfg.labels.customer) : [],
   }
 }
 const pct1 = (n) => `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
@@ -100,18 +104,19 @@ export function managerDashboard(db, user, { branchId } = {}) {
   const emp = Array.from({ length: Math.min(5, s.employees) }, (_, i) => ({ name: NAMES[(h + i) % NAMES.length], rating: +(4.9 - (((h >>> i) % 8) * 0.1) - i * 0.05).toFixed(1), services: 140 - i * 12 - ((h >>> i) % 9) }))
     .sort((a, b) => b.rating - a.rating)
   const biz = db.businesses.find((b) => b.businessId === user.businessId)
+  const typeCfg = BUSINESS_TYPES[biz?.type] ?? BUSINESS_TYPES.other
   return {
     business: { name: biz?.name, type: biz?.type },
     branches: assigned.map((b) => ({ id: b.id, name: b.name })), branch: { id: branch.id, name: branch.name },
     kpis: { revenue: s.revenue, revenueGrowth: s.growth, customers: s.customers, appointments: s.appointments, employees: s.employees },
     dailySales,
     appointmentOverview: { total, completed, upcoming: total - completed - cancelled, cancelled },
-    inventoryAlerts: inventoryAlerts(branch), employeePerformance: emp,
+    inventoryAlerts: inventoryAlerts(branch, biz?.type), employeePerformance: emp,
     insights: [
       `${branch.name} revenue ${s.growth >= 0 ? 'grew' : 'fell'} ${Math.abs(s.growth).toFixed(1)}% versus last month.`,
-      'Weekends bring about 35% more revenue. Keep your busiest stylists on Saturday and Sunday.',
+      `Weekends bring about 35% more revenue. Schedule your busiest ${typeCfg.labels.staff.toLowerCase()} on peak days.`,
       `${emp[0]?.name ?? 'Your top performer'} has the highest customer rating this month.`,
     ],
-    activity: activity([branch], biz?.type === 'salon' ? 'appointment' : 'order'),
+    activity: activity([branch], typeCfg.labels.appointment.toLowerCase(), typeCfg.labels.customer),
   }
 }

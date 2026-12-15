@@ -124,6 +124,7 @@ class Customer(Base):
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(40))
     email: Mapped[str | None] = mapped_column(String(160))
+    details: Mapped[dict | None] = mapped_column(JSON)
     joined_on: Mapped[date] = mapped_column(Date, default=date.today)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
@@ -171,6 +172,7 @@ class Sale(Base):
     txn: Mapped[str] = mapped_column(String(20))
     item: Mapped[str] = mapped_column(String(160))
     category: Mapped[str | None] = mapped_column(String(80))
+    details: Mapped[dict | None] = mapped_column(JSON)
     amount: Mapped[float] = mapped_column(Numeric(12, 2))
     payment: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="Completed")

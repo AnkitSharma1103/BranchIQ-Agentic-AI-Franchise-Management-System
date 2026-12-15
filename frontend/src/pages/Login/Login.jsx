@@ -45,7 +45,7 @@ export default function Login() {
       nav(homeFor(s), { replace: true })
     } catch (e) { setFormError(errorMessage(e)) }
   }
-
+  
   return (
     <AuthShell title="Log in to your business" subtitle="Use the Business ID you received at registration.">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>

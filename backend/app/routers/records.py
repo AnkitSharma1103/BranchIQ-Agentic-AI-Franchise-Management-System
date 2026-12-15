@@ -27,7 +27,7 @@ def _names(db, business_id):
 def ser_sales(db, bid, rows):
     br, cu, _ = _names(db, bid)
     return [{"id": str(s.id), "businessId": str(s.business_id), "branchId": str(s.branch_id), "customerId": str(s.customer_id) if s.customer_id else None,
-             "txn": s.txn, "item": s.item, "category": s.category, "amount": f(s.amount), "payment": s.payment, "status": s.status,
+             "txn": s.txn, "item": s.item, "category": s.category, "details": s.details or {}, "amount": f(s.amount), "payment": s.payment, "status": s.status,
              "date": iso(naive(s.date)) + "Z", "customerName": ("Walk-in" if not s.customer_id else cu.get(s.customer_id, "Deleted customer")),
              "branchName": br.get(s.branch_id)} for s in rows]
 
@@ -47,7 +47,7 @@ def ser_customers(db, bid, rows, mask=False):
         days = (now - last).days if last else None
         seg = "At-risk" if n and days is not None and days > 60 else "High-value" if tot >= 25000 else "Regular" if n >= 5 else "Occasional"
         out.append({"id": str(c.id), "businessId": str(c.business_id), "branchId": str(c.branch_id), "name": c.name, "phone": c.phone, "email": c.email or "",
-                    "joinedOn": iso(c.joined_on), "visits": n, "totalSpend": 0.0 if mask else tot, "lastVisit": iso(last.date()) if last else None, "segment": seg,
+                    "details": c.details or {}, "joinedOn": iso(c.joined_on), "visits": n, "totalSpend": 0.0 if mask else tot, "lastVisit": iso(last.date()) if last else None, "segment": seg,
                     "visitsPerMonth": round(n / age_m, 1), "branchName": br.get(c.branch_id)})
     return out
 
@@ -90,7 +90,7 @@ READ = {"sales": "sales.view", "customers": "customers.manage", "inventory": "in
 OWNER_WRITE = {"sales", "employees"}  # per the original spec: managers can view but not add/edit these
 REQUIRED = {"sales": ["branchId", "item", "amount", "payment"], "customers": ["branchId", "name", "phone"], "inventory": ["branchId", "name", "category", "quantity", "reorderLevel", "unitPrice"],
             "employees": ["branchId", "name", "position"], "appointments": ["branchId", "customerId", "employeeId", "service", "date", "time", "price"]}
-FIELDS = {"sales": ["branchId", "customerId", "item", "category", "amount", "payment", "status", "date"], "customers": ["branchId", "name", "phone", "email", "joinedOn"],
+FIELDS = {"sales": ["branchId", "customerId", "item", "category", "details", "amount", "payment", "status", "date"], "customers": ["branchId", "name", "phone", "email", "details", "joinedOn"],
           "inventory": ["branchId", "name", "category", "sku", "quantity", "reorderLevel", "unitPrice"], "employees": ["branchId", "name", "position", "phone", "email", "joinedOn", "performance", "status", "monthlySalary", "payrollAmount"],
           "appointments": ["branchId", "customerId", "employeeId", "service", "date", "time", "price", "status"]}
 SNAKE = {"branchId": "branch_id", "customerId": "customer_id", "employeeId": "employee_id", "joinedOn": "joined_on", "reorderLevel": "reorder_level", "unitPrice": "unit_price", "monthlySalary": "monthly_salary", "payrollAmount": "payroll_amount"}
@@ -108,6 +108,8 @@ def clean(coll, body: dict) -> dict:
         if k not in body or body[k] is None and k != "customerId":
             continue
         v = body[k]
+        if k == "details" and v is not None and not isinstance(v, dict):
+            bad("details must be an object.")
         if isinstance(v, str):
             v = v.strip()
         if k in NUM:
