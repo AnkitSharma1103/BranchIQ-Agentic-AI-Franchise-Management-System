@@ -4,7 +4,7 @@ import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRight, Check, Loader2, MailCheck, Pencil } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Cloud, Loader2, MailCheck, Pencil } from 'lucide-react'
 import Logo from '../../components/common/Logo'
 import { Field, Input, PasswordInput } from '../../components/common/Field'
 import { BUSINESS_TYPES, typeLabel } from '../../config/businessTypes'
@@ -21,6 +21,9 @@ export default function Register() {
   const nav = useNavigate()
   const [step, setStep] = useState(0)
   const [verify, setVerify] = useState({ sent: false, code: '', verified: false, error: '' })
+  const [waking, setWaking] = useState(false)
+  const [backendAwake, setBackendAwake] = useState(false)
+  const [wakeError, setWakeError] = useState('')
   const [submitError, setSubmitError] = useState('')
 
   const form = useForm({
@@ -55,9 +58,19 @@ export default function Register() {
   const back = () => { setStep((s) => s - 1); window.scrollTo({ top: 0 }) }
 
   const sendCode = async () => {
+    if (!backendAwake) return
     if (!(await trigger('ownerEmail'))) return
     setVerify({ sent: true, code: '', verified: false, error: '' })
-    toast.success(`Verification code sent to ${getValues('ownerEmail')}`)
+    toast.success('Demo OTP is ready. Email delivery will be added with Brevo.')
+  }
+  const wakeBackend = async () => {
+    setWaking(true); setWakeError('')
+    try {
+      await businessService.wakeBackend()
+      setBackendAwake(true)
+      toast.success('Render is awake. You can now request the OTP.')
+    } catch (error) { setWakeError(error.message || 'Could not wake Render. Please try again.') }
+    finally { setWaking(false) }
   }
   const checkCode = () => {
     if (verify.code === DEMO_CODE) { setVerify((v) => ({ ...v, verified: true, error: '' })); toast.success('Email verified') }
@@ -182,13 +195,22 @@ export default function Register() {
                 <Field label="Owner email" error={e('ownerEmail')}>
                   <div className="flex gap-2">
                     <Input type="email" placeholder="owner@business.com" autoComplete="email" error={errors.ownerEmail} {...register('ownerEmail')} />
-                    <button type="button" onClick={sendCode} disabled={verify.verified} className="btn-outline shrink-0">{verify.verified ? <><Check size={15} />Verified</> : verify.sent ? 'Resend' : 'Verify'}</button>
+                    {backendAwake && <button type="button" onClick={sendCode} disabled={verify.verified} className="btn-outline shrink-0">{verify.verified ? <><Check size={15} />Verified</> : verify.sent ? 'Resend OTP' : 'Send OTP'}</button>}
                   </div>
                 </Field>
+                <div className="rounded-xl border border-line p-4">
+                  {!backendAwake ? <>
+                    <button type="button" onClick={wakeBackend} disabled={waking} className="btn-outline">
+                      {waking ? <><Loader2 size={15} className="animate-spin" />Waking Render...</> : <><Cloud size={15} />Wake Render before OTP</>}
+                    </button>
+                    <p className="mt-2 text-xs text-muted">The server may be asleep. Waking it can take up to 3 minutes.</p>
+                  </> : <p className="text-sm text-success">Render is awake. Send the OTP to verify this email.</p>}
+                  {wakeError && <p className="mt-2 text-sm text-danger" role="alert">{wakeError}</p>}
+                </div>
                 {verify.sent && !verify.verified && (
                   <div className="rounded-xl border border-line p-4">
                     <p className="flex items-center gap-2 text-sm font-medium"><MailCheck size={16} className="text-primary" />Enter the 6-digit code</p>
-                    <p className="mt-1 text-xs text-muted">Simulated: no email is sent. Use code <strong>{DEMO_CODE}</strong>.</p>
+                    <p className="mt-1 text-xs text-muted">Demo only: OTP email delivery through Brevo will be added later. Use code <strong>{DEMO_CODE}</strong>.</p>
                     <div className="mt-3 flex gap-2">
                       <Input inputMode="numeric" maxLength={6} placeholder="123456" aria-label="Verification code" value={verify.code} onChange={(ev) => setVerify((v) => ({ ...v, code: ev.target.value.replace(/\D/g, ''), error: '' }))} />
                       <button type="button" onClick={checkCode} className="btn-primary shrink-0">Confirm</button>

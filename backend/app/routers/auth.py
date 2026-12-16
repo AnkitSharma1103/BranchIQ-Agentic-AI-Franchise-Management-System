@@ -319,7 +319,8 @@ def get_invitation(token: str, db: Session = Depends(get_db)):
     biz = db.get(Business, inv.business_id)
     ids = [uuid.UUID(i) for i in inv.branch_ids]
     names = [b.name for b in db.scalars(select(Branch).where(Branch.id.in_(ids), Branch.business_id == inv.business_id))]
-    return {"businessId": biz.business_id, "businessName": biz.name, "name": inv.name, "email": inv.email, "branchNames": names}
+    return {"businessId": biz.business_id, "businessName": biz.name, "name": inv.name, "email": inv.email,
+            "role": inv.role, "branchNames": names}
 
 
 class AcceptIn(BaseModel):
