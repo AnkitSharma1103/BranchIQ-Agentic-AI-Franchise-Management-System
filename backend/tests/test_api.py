@@ -1,6 +1,6 @@
 import re
 
-from .conftest import reg
+from .conftest import reg, seed_registration_verification
 
 API = "/api/v1"
 
@@ -13,7 +13,9 @@ def test_registration_and_login(client):
     bad = client.post(f"{API}/auth/login", json={"businessId": code, "email": "a@alpha.com", "password": "wrong"})
     assert bad.status_code == 401
     assert client.post(f"{API}/auth/login", json={"businessId": "FAI-NOPE00", "email": "a@alpha.com", "password": "x"}).status_code == 404
-    dup = client.post(f"{API}/businesses/register", json={"business": {"name": "Alpha Salon", "type": "salon"}, "operations": {}, "owner": {"fullName": "X Y", "email": "a@alpha.com", "password": "Secret@123"}})
+    dup = client.post(f"{API}/businesses/register", json={"business": {"name": "Alpha Salon", "type": "salon"}, "operations": {},
+                        "verificationToken": seed_registration_verification("a@alpha.com"),
+                        "owner": {"fullName": "X Y", "email": "a@alpha.com", "password": "Secret@123"}})
     assert dup.status_code == 409
 
 

@@ -13,5 +13,17 @@ class Settings(BaseSettings):
     gemini_timeout: float = 15.0
     ai_mode: str = "hybrid"  # hybrid = offline engine + Gemini insight when available; offline = never call Gemini
 
+    # Brevo transactional email (HTTP API)
+    brevo_api_key: str = ""
+    brevo_from_email: str = ""
+    brevo_from_name: str = "BranchIQ"
+
+    # Email OTP security and expiry
+    otp_expire_minutes: int = 5
+    otp_max_attempts: int = 5
+    otp_resend_seconds: int = 60
+    otp_secret: str = ""
+    otp_token_expire_minutes: int = 15
+
 
 settings = Settings()

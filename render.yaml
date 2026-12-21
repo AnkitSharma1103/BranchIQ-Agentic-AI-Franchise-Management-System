@@ -18,3 +18,12 @@ services:
         sync: false          # optional: leave empty to run the AI agents offline only
       - key: JWT_SECRET
         generateValue: true
+
+      - key: OTP_SECRET
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_FROM_EMAIL
+        sync: false
+      - key: BREVO_FROM_NAME
+        value: BranchIQ
