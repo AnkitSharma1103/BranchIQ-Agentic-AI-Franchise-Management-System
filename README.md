@@ -1,131 +1,360 @@
-# Branch_IQ
+<div align="center">
 
-Multi-tenant franchise management and business-intelligence platform. React + Vite frontend, **FastAPI + PostgreSQL backend** (`backend/`). Salon franchise is the demo business.
+# BranchIQ
 
-**Status:** Phases 1–4 done (landing, registration, login, role-based dashboards, team management, branches, sales, customers, inventory, employees, appointments, AI agent workspace, ML analytics). Reports, Notifications and Settings are built (database-backed).
+### Manage Every Branch. Think Smarter. Grow Faster.
 
+**An Agentic AI-Powered Franchise Management & Business Intelligence Platform**
 
-## Run with the real database (demo)
-1. **PostgreSQL** (pick one): `docker compose up -d`, or create a free Neon/Supabase database and copy its connection string.
-2. **Backend**
+A centralized platform designed to simplify multi-branch operations, monitor business performance, and turn operational data into actionable insights through specialized AI agents.
+
+<br/>
+
+[**🚀 Live Demo**](https://agentic-ai-franchise-management.vercel.app/) &nbsp; · &nbsp; [**🐛 Report an Issue**](https://github.com/AnkitSharma1103/BranchIQ-Agentic-AI-Franchise-Management-System/issues)
+
+<br/>
+
+![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)
+
+<br/>
+
+**Multi-Tenant Architecture · Role-Based Access Control · AI Agents · Business Intelligence**
+
+</div>
+
+> The backend runs on a free tier, so the first request after idle time can take 50 seconds or more.
+
+---
+
+## 📌 Table of Contents
+
+- [Overview](#-overview)
+- [The Problem](#-the-problem)
+- [Key Features](#-key-features)
+- [Role-Based Access Control](#-role-based-access-control)
+- [Agentic AI System](#-agentic-ai-system)
+- [System Architecture](#-system-architecture)
+- [Technology Stack](#-technology-stack)
+- [Database Design](#-database-design)
+- [Security Architecture](#-security-architecture)
+- [Screenshots](#-screenshots)
+- [Testing](#-testing)
+- [Current Limitations](#-current-limitations)
+- [Future Roadmap](#-future-roadmap)
+- [Team & Contributions](#-team--contributions)
+- [Acknowledgements](#-acknowledgements)
+
+---
+
+## 🚀 Overview
+
+**BranchIQ** is an AI-powered franchise management platform built to help businesses manage multiple branches through a unified digital ecosystem.
+
+As businesses expand, owners need visibility into financial performance, franchise operators need operational control, managers need tools to coordinate their branches, and staff need access to everyday operations. BranchIQ brings these workflows together in one place.
+
+It combines:
+
+- **Franchise Management:** Centralized control over businesses, franchises and branches.
+- **Business Operations:** Sales, customers, inventory, employees, attendance and appointments.
+- **Business Intelligence:** Performance dashboards, reports and predictive views.
+- **Agentic AI Assistance:** Six specialized rule-based agents that answer business questions using authorized data.
+- **Access Control:** Multi-tenant data isolation and hierarchical role-based permissions.
+
+> Give business owners complete visibility, franchise operators better control, and employees the tools they need to work efficiently.
+
+---
+
+## 🎯 The Problem
+
+| Business Challenge | BranchIQ's Approach |
+|---|---|
+| Fragmented operational data | Centralized management workspace |
+| Limited branch visibility | Branch-wise dashboards and reporting |
+| Inconsistent employee management | Employee and attendance management |
+| Inventory tracking difficulties | Centralized inventory management |
+| Lack of actionable insights | Business analytics and predictive views |
+| Complex information retrieval | Specialized AI business agents |
+| Unauthorized data access | Multi-tenant architecture and RBAC |
+
+---
+
+## ✨ Key Features
+
+### 1. Business & Franchise Management
+
+- Business registration with a unique Business ID.
+- Email OTP verification during onboarding.
+- Multi-branch management.
+- Franchise owner and manager assignment.
+- Hierarchical access management.
+
+### 2. Business Operations
+
+- Branch, product and inventory management.
+- Sales and customer tracking.
+- Employee management and attendance.
+- Appointment management.
+
+### 3. Business Intelligence & Analytics
+
+- Business and branch performance dashboards.
+- Sales analytics and reporting.
+- Customer activity insights.
+- Sales forecasting.
+- Customer churn risk indicators.
+- Appointment demand estimation.
+- CSV report export.
+
+### 4. AI-Powered Business Assistance
+
+- Natural-language business queries.
+- Keyword-based agent routing.
+- Permission-aware data retrieval.
+- Optional Google Gemini integration with offline fallback.
+- Business recommendations and operational insights.
+
+### 5. Notifications
+
+- Alerts for stock, appointments, customers, sales and pending invitations, based on the user's permissions.
+
+---
+
+## 🔐 Role-Based Access Control
+
+| Role | Access Scope | Responsibilities |
+|---|---|---|
+| Owner | Entire business | Full business control, financial visibility, franchise and team management |
+| Franchise Owner | Assigned outlets | Manage assigned outlets, their managers and staff |
+| Manager | Assigned branches | Manage branch operations as permitted |
+| Staff | Assigned branches | Appointments, customers, inventory, and the Mia and Leo agents |
+
+Authorization is enforced on the backend, not only by hiding controls in the frontend.
+
+---
+
+## 🤖 Agentic AI System
+
+A supervisor routes each question to one of six specialized agents.
+
+| Agent | Specialization | Purpose |
+|---|---|---|
+| 🟦 Sam | Sales Intelligence | Sales performance and branch comparison |
+| 🟩 Max | Customer Intelligence | Customer segments, retention and churn risk |
+| 🟨 Mia | Inventory Intelligence | Low stock and reorder suggestions |
+| 🟪 Ben | Workforce Intelligence | Staff performance and attendance |
+| 🟧 Lily | Business Intelligence | Business scorecard and recommendations |
+| 🟥 Leo | Demand Intelligence | Appointment and service demand |
+
+### How It Works
+
+1. A user asks a business question.
+2. The supervisor matches keywords and selects an agent.
+3. The system checks whether the user is allowed to access the information.
+4. The agent reads the relevant authorized data.
+5. Google Gemini can optionally write a natural-language answer.
+6. If Gemini is unavailable, the offline engine answers.
+
+```mermaid
+flowchart TD
+    U["User Query"] --> S["AI Supervisor"]
+    S --> A["Agent Selection<br/>Sam · Max · Mia · Ben · Lily · Leo"]
+    A --> R{"Permission Check"}
+    R -->|Unauthorized| X["Access Restricted"]
+    R -->|Authorized| D["Authorized Business Data"]
+    D --> G{"Gemini Available?"}
+    G -->|Yes| AI["Gemini Response"]
+    G -->|No| OFF["Offline Response"]
+    AI --> OUT["Response to User"]
+    OFF --> OUT
+```
+
+### AI Safety & Control
+
+The agents are read-only. They explain metrics and suggest actions, but cannot modify inventory, prices, financial records or transactions.
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    U["Users"]
+
+    subgraph FRONTEND["Frontend Layer"]
+        F["React 18 + Vite"]
+        UI["Dashboards and Business Modules"]
+    end
+
+    subgraph BACKEND["Backend Layer"]
+        API["FastAPI REST API"]
+        AUTH["Authentication & Authorization"]
+        CORE["Business Logic"]
+        ANALYTICS["Analytics & Predictive Views"]
+        AGENT["AI Supervisor & Six Agents"]
+    end
+
+    subgraph DATA["Data Layer"]
+        DB[("PostgreSQL - Neon")]
+    end
+
+    subgraph EXTERNAL["External Services"]
+        GEMINI["Google Gemini API"]
+        EMAIL["Brevo Email Service"]
+    end
+
+    U --> F
+    F --> UI
+    UI -->|"REST API + JWT"| API
+    API --> AUTH
+    AUTH --> CORE
+    AUTH --> ANALYTICS
+    AUTH --> AGENT
+    CORE --> DB
+    ANALYTICS --> DB
+    AGENT --> DB
+    AGENT -.-> GEMINI
+    API --> EMAIL
+```
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Render |
+| Database | Neon PostgreSQL |
+| AI Integration | Google Gemini API |
+| Email Service | Brevo |
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, Vite, Tailwind CSS, Zustand, Recharts |
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Pydantic, PyJWT, Argon2id |
+| Database | PostgreSQL (Neon), Alembic migrations |
+| Services | Google Gemini (optional), Brevo |
+| Deployment & Testing | Vercel, Render, Git & GitHub, Pytest |
+
+---
+
+## 🗄️ Database Design
+
+- Relational modeling with **16 application tables**.
+- Business-level data isolation and branch-level relationships.
+- Composite foreign keys for referential integrity.
+- Version-controlled schema migrations with Alembic.
+
+---
+
+## 🛡️ Security Architecture
+
+| Security Mechanism | Implementation |
+|---|---|
+| Password Security | Argon2id hashing |
+| Authentication | Expiring JWT tokens |
+| Email Verification | Hashed, time-limited OTPs |
+| Login Protection | Throttling after repeated failures |
+| Authorization | Server-side role-based access control |
+| Tenant Isolation | Business-level data separation |
+| Branch Isolation | Branch-level permission checks |
+| Database Integrity | Composite foreign-key constraints |
+
+---
+
+## 📸 Screenshots
+
+| Landing Page | Products & Inventory |
+|---|---|
+| ![Landing Page](docs/screenshots/landing.png) | ![Products](docs/screenshots/products.png) |
+
+| AI Agent Interface | Notifications |
+|---|---|
+| ![AI Agents](docs/screenshots/agents.png) | ![Notifications](docs/screenshots/notifications.png) |
+
+| Owner Dashboard |
+|---|
+| ![Owner Dashboard](docs/screenshots/dashboard.png) |
+
+---
+
+## 🧪 Testing
+
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env        # set DATABASE_URL (and a long random JWT_SECRET)
-alembic upgrade head        # creates all tables
-python -m app.seed          # demo business FAI-DEMO01 with sample records
-uvicorn app.main:app --reload --port 8000
-```
-Check http://localhost:8000/health (should say `database: connected`) and http://localhost:8000/docs.
-3. **Frontend** (new terminal): `cd frontend && npm install && npm run dev`, open http://localhost:5173. `.env` already has `VITE_USE_MOCK=false`.
-4. Log in with Business ID `FAI-DEMO01`, `owner@demo.com` / `Demo@123` (managers: `manager@demo.com`, `rahul@demo.com`, `priya@demo.com`), or register a brand-new business.
-5. Tests: `cd backend && pytest` (uses `TEST_DATABASE_URL` if set, otherwise an embedded PostgreSQL).
-
-**AI Agents and ML Analytics now read the real database** (rule-based agents over fixed, read-only, tenant-scoped queries; no LLM, no free-form SQL). Each agent question is logged in `ai_agent_runs`. Settings, Notifications and Reports are now real pages backed by the database.
-
-## Requirements (frontend)
-- Node.js 18 or newer (check with `node -v`)
-- npm
-- Internet for the Inter font (falls back to a system font offline)
-
-## Run
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open http://localhost:5173
-
-## Other commands (run inside `frontend/`)
-```bash
-npm run build     # production build into dist/
-npm run preview   # serve the build at http://localhost:4173
+pytest
 ```
 
-## Demo accounts
-Log in at `/login`. Business ID `FAI-DEMO01`, password `Demo@123` for all.
+25 backend tests passed in a local test run (December 2026).
 
-| Role | Email | Access |
-|---|---|---|
-| Owner | owner@demo.com | All branches, including franchise ownership and team management |
-| Franchise Owner | franchise@demo.com | Meerut and Hapur outlets; can manage outlet teams and operations |
-| Manager | manager@demo.com | Modinagar only |
-| Manager | rahul@demo.com | Meerut only |
-| Manager | priya@demo.com | Hapur only |
-| Staff | staff@demo.com | Modinagar day-to-day operations |
+---
 
-The login page has one-click buttons for all four roles. The main owner has business-wide access. Franchise owners manage only the outlets assigned to them, including their outlet teams. Managers have operational access to assigned branches, and staff have limited day-to-day access.
+## ⚠️ Current Limitations
 
-## Try these flows
-1. **Register a business:** `/register`. Email verification code is `123456`. You get a unique Business ID (e.g. `FAI-7K2M9Q`), then log in with it.
-2. **Invite a manager:** log in as owner, open Settings → Team (`/settings/users`), Add manager. Copy the invitation link, open it, set a password, then log in as that manager.
-3. **Check role limits:** as a manager, try `/dashboard`, `/settings/users` or another branch's page. You are redirected or blocked.
-4. **Complete an appointment:** Appointments → mark completed. A sale is recorded automatically.
-5. **Export:** every list page has Export CSV.
-6. **AI agents:** open AI Agents. In *Supervisor* mode the question is routed to a specialist (you see the routing step). Pick a specific agent to talk to it directly. Ask a stock question to the Sales agent and it offers a hand-off. Conversations are saved per user in localStorage.
-7. **Analytics:** sales forecast (7/30 days with 80% band), customer segments, churn risk and demand prediction. Models are simple statistical ones on the mock records, clearly labelled as demonstration data.
+- Analytics use statistical and rule-based methods. No trained machine learning model is deployed.
+- Sales forecasts are not yet reliable enough for business decisions.
+- Churn risk scores have not been validated.
+- The supervisor uses keyword-based routing.
+- Recording a sale does not deduct inventory.
+- There are no automated frontend, OTP delivery or password recovery tests.
+- Tokens cannot yet be revoked on the server.
 
-## Resetting data
-All data lives in localStorage. To reset, clear site data for `localhost:5173` in your browser, or use a private window. After upgrading from an older zip, reset once so the newer seed data is generated.
+BranchIQ is an internship project and is not a production-hardened enterprise platform.
 
-## Mock mode vs real API
-`.env`:
-```
-VITE_API_BASE_URL=http://localhost:8000/api/v1
-VITE_USE_MOCK=true
-```
-Set `VITE_USE_MOCK=false` to send requests to a real backend at the base URL. Pages only call `src/services/*`, so no page code changes. Mock handlers live in `src/mocks/` and define the endpoint paths and payloads a backend should match.
+---
 
-## Structure
-```
-frontend/   React + Vite app (everything below lives in frontend/src)
-backend/    FastAPI + PostgreSQL API (app/, alembic/, tests/)
-docs/       ER diagram
-render.yaml docker-compose.yml
+## 🗺️ Future Roadmap
 
-frontend/src/
-  pages/        Landing, Register, Login, Dashboard, ManagerDashboard, Branches, Sales,
-                Customers, Inventory, Employees, Appointments, Settings, InviteAccept ...
-  components/   common/ (tables, modals, forms), layout/, charts/
-  services/     axios client + one service per domain (mock adapter built in), incl. agentService and analyticsService
-  mocks/        localStorage "database", seed data, mock endpoint handlers
-  config/       business types, permissions, navigation, service catalogs
-  context/      BusinessContext (current user, business, role, branches)
-  stores/       auth store (Zustand)
-  schemas/      Zod validation
-```
+| Area | Planned Enhancement |
+|---|---|
+| Machine Learning | Trained models for forecasting and churn |
+| AI Agents | Smarter intent recognition and routing |
+| Business Intelligence | Advanced cross-branch analytics |
+| Inventory | Automatic stock deduction after sales |
+| Security | Token revocation and enhanced session controls |
+| Testing | Frontend and integration tests |
+| Scalability | Performance and production readiness |
 
-## Notes
-- Authentication and permissions are **frontend simulations** for demonstration. A real backend must enforce them.
-- AI agents are simulated: `src/mocks/agentEngine.js` holds six separate handlers plus the supervisor router. A real backend (LLM / LangGraph) replaces it behind `agentService`.
-- Record counts on list pages come from seeded demo records and will not match the aggregate dashboard totals.
-- Managers can view sales but not add them, and can view employees but not edit them (per the spec).
+---
 
-## Troubleshooting
-- **`npm install` fails:** confirm Node 18+, delete `node_modules` and `package-lock.json`, retry.
-- **Port in use:** `npm run dev -- --port 3000`
-- **Blank page or stale data after updating the code:** clear site data for localhost.
+## 👥 Team & Contributions
 
-## AI agents: hybrid offline + Gemini, and who can see what
-- **How a question is answered:** greetings ("hi") get an instant friendly reply. With `GEMINI_API_KEY` set, your question plus the data this user is allowed to see (counts, totals, branch and category figures, staff and stock lists) goes to Google Gemini, which writes a direct answer. Customers are anonymised ("Customer 1"); phone numbers, emails and credentials are never sent. A full report or table is added only when you ask for one ("show a table...", "compare...", "analyze...").
-- **Offline engine (always available):** without a key, or if Gemini is down, simple counts ("how many staff?") get a short direct answer and other questions get the full analysis from your own database. The AI page has an Online/Offline toggle. The key stays on the server only.
-- **Saved insights:** press "Save insight" under any answer. The AI never changes stock, prices or money.
-- **Roles** (enforced on the server, in `backend/app/access.py` and `deps.py`):
+### Team A, Batch 5
 
-| | Owner | Manager | Staff |
-|---|---|---|---|
-| Branches | all | assigned only | assigned only |
-| Sales, revenue, branch dashboard | yes | yes (own branches) | no |
-| Customer lifetime spend, revenue-at-risk, VIP lists | yes | only if owner grants "Confidential finance" | no |
-| Employee performance | yes | yes (own branches) | no |
-| Inventory and appointments | yes | yes | yes (no purchasing costs in AI) |
-| AI agents | all six | per permission | Inventory and Demand only |
-| Team and settings | yes | no | no |
+**Infosys Springboard Virtual Internship 7.0** (8 weeks)
 
-Demo staff login: `staff@demo.com` / `Demo@123`. After updating, run `alembic upgrade head` (adds the staff role).
+Project: *Agentic AI for Franchise Management System with Performance Monitoring Assistance*
 
-## Attendance and saved AI insights
-- **Attendance** (sidebar, owners and managers): a daily sheet to mark Present / Late / Half-day / Absent / On leave with optional check-in and check-out, and a 30-day summary with attendance rates (CSV export). One record per employee per day; the branch always comes from the employee. Rate = (present + late + half a half-day) / (present + late + half-day + absent); leave days are excluded. The Staff Performance agent now includes attendance.
-- **Saved AI insights** (AI Agents, "Saved insights"): Gemini-generated insights are stored automatically; any answer can be saved with "Save insight". The owner sees all of the business's insights; everyone else sees only their own, and only while they still have access to that agent and (for confidential answers) the Confidential finance permission.
-- After updating, run `alembic upgrade head` (adds `attendance` and `ai_insights`), and `python -m app.seed --reset` to get 30 days of demo attendance.
+| Team Member | Primary Contributions |
+|---|---|
+| **Arul M** | UI/UX Design, Frontend Development, Testing & Presentation |
+| **Arnav Tomar** | Database Management, Data Science, Predictive Analytics & Documentation |
+| **Ankit Sharma** | Backend Development, AI Agent Development, Deployment & DevOps |
+| **Chinmayee** | Business & Branch Management, AI Agents & Machine Learning |
+| **Jeevan Kumaran B** | Authentication, Security, Reporting & Integrations |
+
+**Project Mentor:** Mahalakshmi Venkatachalam
+
+---
+
+## 🙏 Acknowledgements
+
+We thank **Infosys Springboard** for the opportunity to work on this project, and our mentor and everyone who contributed to BranchIQ.
+
+---
+
+<div align="center">
+
+### BranchIQ
+
+**One Platform. Every Branch. Smarter Decisions.**
+
+Built with React, FastAPI, PostgreSQL and AI.
+
+[🚀 Explore the Live Demo](https://agentic-ai-franchise-management.vercel.app/)
+
+</div>
